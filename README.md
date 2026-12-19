@@ -1,26 +1,46 @@
 <div align="center">
 
-![Bruce Banner](./media/pictures/bruce_banner.jpg)
+![Bruce Firmware for Waveshare ESP32-S3-GEEK Banner](./media/waveshare-s3-geek/hero-banner.png)
 
 # 🦈 Bruce Firmware for Waveshare ESP32-S3-GEEK
 
-**Ready-to-flash Bruce v1.17 firmware port for the Waveshare ESP32-S3-GEEK V1.1 USB Dongle — with ST7789 1.14" IPS display fix, reliable 1-bit SDMMC MicroSD support, 2 MB QSPI PSRAM, and a built-in Live PC Web Remote (Web Serial + Python).**
+**Ready-to-flash Bruce v1.17 firmware port for the Waveshare ESP32-S3-GEEK V1.1 USB Dongle — with ST7789 1.14" IPS display fix, reliable 1-bit SDMMC MicroSD support, 2 MB QSPI PSRAM, 1-Click Browser Web Flasher, and a Live PC USB Web Remote.**
 
-[![Latest Release](https://img.shields.io/github/v/release/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek?label=Download%20Binary&color=7c3aed)](https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/releases/latest)
+[![1-Click Web Flasher](https://img.shields.io/badge/⚡_1--Click_Web_Flasher-Launch_in_Browser-7c3aed?style=for-the-badge)](https://ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/)
+[![Live USB Web Remote](https://img.shields.io/badge/🎮_Live_USB_Web_Remote-Open_in_Browser-06b6d4?style=for-the-badge)](https://ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/remote.html)
+[![Download Binary](https://img.shields.io/github/v/release/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek?style=for-the-badge&label=Download%20Release&color=10b981)](https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/releases/latest)
+
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](./LICENSE)
 [![Board](https://img.shields.io/badge/Board-Waveshare%20ESP32--S3--GEEK%20V1.1-0ea5e9)](./boards/waveshare-esp32-s3-geek/README.md)
 [![Base Firmware](https://img.shields.io/badge/Upstream-Bruce%20v1.17-10b981)](https://github.com/BruceDevices/firmware)
 [![Web Remote](https://img.shields.io/badge/PC%20Web%20Remote-Web%20Serial%20%2B%20Python-f59e0b)](./tools/bruce-web-remote/README.md)
 
-[Quick Flash Guide](#-quick-install-flash-in-under-2-minutes) •
-[Live PC Web Remote](#-live-pc--laptop-web-remote-usb) •
-[Hardware Pinout](#-verified-hardware-pinout-waveshare-v11) •
+[Screenshots & Gallery](#-screenshots--hardware-gallery) •
+[1-Click Web Flasher](#-quick-install-flash-in-under-2-minutes) •
+[Live USB Web Remote](#-live-pc--laptop-web-remote-usb) •
+[Pinout Diagram](#-verified-hardware-pinout-waveshare-v11) •
 [1-Button Controls](#-1-button-navigation-controls) •
 [Technical Fixes](#-what-this-port-fixes-black-screen--microsd) •
 [Build From Source](#-build-from-source-platformio) •
-[Troubleshooting](#-troubleshooting-faq)
+[FAQ](#-troubleshooting-faq)
 
 </div>
+
+---
+
+## 📸 Screenshots & Hardware Gallery
+
+| Waveshare ESP32-S3-GEEK Running Bruce v1.17 | Live USB Web Remote (Dark Mode & 240×135 Mirror) |
+| :---: | :---: |
+| ![Waveshare ESP32-S3-GEEK USB Dongle running Bruce v1.17](./media/waveshare-s3-geek/hardware-showcase.jpg) | ![Bruce Local Web Remote Dark Mode showing live ST7789 mirror, clickable menu, D-pad, and serial CLI](./media/waveshare-s3-geek/screenshot-remote-dark.png) |
+
+| MicroSD `/BruceRemote` Browser (Light Mode) | Zero-Install Standalone Web Serial Remote |
+| :---: | :---: |
+| ![Bruce Local Web Remote Light Mode showing SD Card /BruceRemote listing](./media/waveshare-s3-geek/screenshot-remote-light.png) | ![Bruce Standalone WebSerial HTML Remote running directly in Chrome/Edge](./media/waveshare-s3-geek/screenshot-webserial-standalone.png) |
+
+| Complete Hardware Pinout & Bus Map | System Architecture & Control Interfaces |
+| :---: | :---: |
+| ![Waveshare ESP32-S3-GEEK V1.1 verified pinout diagram for ST7789 SPI3, 1-bit SDMMC TF1, BOOT button, and H1/H2/H3 headers](./media/waveshare-s3-geek/pinout-diagram.png) | ![Bruce ESP32-S3-GEEK system architecture diagram showing Web Serial, Python Bridge, Web Flasher, SPI3 display, and 1-bit SDMMC](./media/waveshare-s3-geek/architecture-diagram.png) |
 
 ---
 
@@ -31,24 +51,28 @@ The **Waveshare ESP32-S3-GEEK** is a compact USB-A ESP32-S3 dongle (16 MB Flash,
 - **Fixed: Black Screen / `tft.init()` Freeze** — Properly maps the ST7789 display to SPI3 (`USE_HSPI_PORT=1`, `TFT_MISO=-1`) to avoid the Arduino Core 3.x `periman` `clk_gate=0` SPI deadlock.
 - **Fixed: MicroSD Card Not Detected (`f_mount failed: 3` / `0x107`)** — Switches the TF slot from unreliable SPI mode to **1-bit SDMMC @ 10 MHz** with internal pull-ups (`SDMMC_SLOT_FLAG_INTERNAL_PULLUP`), holds `D3/CS (GPIO34)` firmly HIGH, runs a pre-mount `CMD0` clock recovery sequence, and doubles `SERIAL_CMDS_TASK_STACK_SIZE` to **16 KB** for stable SD writes and YMODEM uploads (verified on a 64 GB FAT32 MicroSDXC card).
 - **Correct 2 MB Quad PSRAM Configuration** — Uses `qio_qspi` (`ESP32-S3R2`) instead of Octal OPI so Wi-Fi + BLE + WebUI run with full PSRAM stability.
-- **Included: Live PC / Laptop Web Remote (`tools/bruce-web-remote/`)** — Control and view Bruce's 240×135 display live from any PC or laptop over USB with zero extra wiring (standalone single-file **Web Serial** HTML or local Python bridge for any browser).
+- **Included: 1-Click Browser Web Flasher & Live USB Web Remote** — Flash directly from Chrome/Edge at [**ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek**](https://ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/) and control Bruce's 240×135 display live from any PC or laptop over USB (standalone single-file Web Serial HTML or local Python bridge).
 - **Verified Hardware Support** — Full Bruce v1.17 feature suite (Wi-Fi, BLE, BadUSB, WebUI, Files/SD, JS Interpreter, IR/RF/RFID/GPS via H1/H2/H3 headers) tested on real **Waveshare ESP32-S3-GEEK V1.1** hardware.
 
 ---
 
 ## ⚡ Quick Install (Flash in Under 2 Minutes)
 
-### Option 1: Flash Pre-Built Binary with `esptool` (Recommended)
+### Option 1: 1-Click Browser Web Flasher (Easiest — No CLI Required)
+
+1. Open the [**Bruce ESP32-S3-GEEK Web Flasher**](https://ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/) in **Chrome, Edge, or Brave**.
+2. Put your dongle in **ROM Download Mode** (only needed for blank/non-Bruce firmware): hold the side **`BOOT` button (`GPIO0`)** while plugging into USB, then release after 1 second.
+3. Click **Install Bruce v1.17**, pick your ESP32-S3-GEEK USB port, and wait ~40 seconds.
+4. **Unplug and replug USB for 2 seconds** after flashing so your FAT32 MicroSD card resets cleanly into 1-bit SDMMC mode.
+
+### Option 2: Flash Pre-Built Binary with `esptool`
 
 1. Download **`Bruce-waveshare-esp32-s3-geek-factory.bin`** from the [**Latest Release**](https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/releases/latest).
-2. Install `esptool` if you don't have it yet:
+2. Install `esptool`:
    ```bash
    pip install esptool
    ```
-3. **Enter ROM Download Mode** (only needed if the board has blank/broken firmware — already-running Bruce auto-resets via USB):
-   - Unplug the ESP32-S3-GEEK.
-   - **Hold the side `BOOT` button (`GPIO0`)**, plug the dongle into a USB port, then release `BOOT` after ~1 second.
-4. Flash the full merged factory image to address **`0x0`**:
+3. Flash the full merged factory image to address **`0x0`**:
 
    **Windows (PowerShell / CMD)** *(replace `COM16` with your port from Device Manager)*:
    ```powershell
@@ -60,39 +84,28 @@ The **Waveshare ESP32-S3-GEEK** is a compact USB-A ESP32-S3 dongle (16 MB Flash,
    esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 --before default-reset --after hard-reset write-flash -z --flash-mode dio --flash-freq 80m --flash-size 16MB 0x0 Bruce-waveshare-esp32-s3-geek-factory.bin
    ```
 
-5. **Important first boot tip for MicroSD cards**: After flashing, **unplug and replug the dongle for 2 seconds** so the MicroSD card gets a clean 3.3 V power-on reset into SDMMC mode.
-
-> **Updating an existing Bruce ESP32-S3-GEEK install?** You only need `Bruce-waveshare-esp32-s3-geek-app.bin` flashed to offset **`0x10000`** — this preserves your LittleFS settings (`bruce.conf`).
-
-### Option 2: Flash Directly in Your Browser (Zero CLI Tools)
-
-1. Download **`Bruce-waveshare-esp32-s3-geek-factory.bin`** from [**Releases**](https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/releases/latest).
-2. Open [**Espressif ESP Launchpad / ESPTool-JS**](https://espressif.github.io/esptool-js/) in **Chrome, Edge, or Brave**.
-3. Put the board in ROM Download Mode (hold `BOOT` while plugging into USB) and click **Connect** (`115200` baud).
-4. Set Flash Address to **`0x0`**, choose **`Bruce-waveshare-esp32-s3-geek-factory.bin`**, and click **Program**.
-5. Unplug and replug USB for 2 seconds to boot Bruce!
+> **Updating an existing Bruce ESP32-S3-GEEK install?** Flash `Bruce-waveshare-esp32-s3-geek-app.bin` to offset **`0x10000`** to keep your LittleFS settings (`bruce.conf`).
 
 ---
 
 ## 💻 Live PC / Laptop Web Remote (USB)
 
-Because the ESP32-S3-GEEK only has a single button, this repository includes a full-featured **Bruce Web Remote** in [`tools/bruce-web-remote/`](./tools/bruce-web-remote/) (and packaged as `BruceRemote-WebUI.zip` in Releases) so you can control Bruce comfortably with a keyboard and mouse from any computer:
+Because the ESP32-S3-GEEK only has a single button, this repository includes a full-featured **Bruce Web Remote** in [`tools/bruce-web-remote/`](./tools/bruce-web-remote/) (also hosted live over HTTPS and packaged as `BruceRemote-WebUI.zip` in Releases):
 
-- **Live 240×135 Display Mirror** — Real-time HTML5 `<canvas>` rendering of Bruce's binary `tft_logger` draw stream.
+- **Live 240×135 Display Mirror** — Real-time HTML5 `<canvas>` rendering of Bruce's binary `tft_logger` draw stream (`0xAA` opcodes).
 - **D-Pad & Keyboard Navigation** — Arrow keys / `WASD`, `Enter` / `Space` (Select), `Esc` / `Backspace` (Back).
 - **Clickable Live Menus** — Syncs with Bruce's `optionsJSON` so you can click menu items directly.
-- **Display & System Controls** — Brightness slider, accent color presets, quick-launch apps, hardware RTS reset, and interactive Serial CLI terminal.
+- **Display & System Controls** — Brightness slider, accent color presets, quick module launchers, hardware RTS reset, dark/light theme, and interactive Serial CLI terminal.
 
-### Two Ways to Run the Web Remote
+### Three Ways to Launch the Web Remote
 
-1. **Zero-Install Standalone (Chrome / Edge / Brave / Opera — Windows, macOS, Linux, ChromeOS)**:
-   - Double-click [`tools/bruce-web-remote/bruce-remote-standalone.html`](./tools/bruce-web-remote/bruce-remote-standalone.html) (or copy `/BruceRemote/` onto your MicroSD card!).
-   - Click **Connect**, pick your ESP32-S3-GEEK serial port, and control Bruce directly over **Web Serial API** — no Python, no server, no internet required.
-2. **Local Python Bridge (Works in ANY browser including Firefox & Safari)**:
+1. **Hosted Live Over HTTPS (Zero Download — Chrome / Edge / Brave / Opera)**:
+   - Open [**ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/remote.html**](https://ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/remote.html) and click **Connect USB Serial**.
+2. **Offline Single-File Standalone HTML (Store on Your MicroSD Card!)**:
+   - Double-click [`tools/bruce-web-remote/bruce-remote-standalone.html`](./tools/bruce-web-remote/bruce-remote-standalone.html) — or unzip `BruceRemote-WebUI.zip` into `/BruceRemote/` on your MicroSD card so the remote travels inside your dongle everywhere.
+3. **Local Python Bridge (Works in ANY Browser including Firefox & Safari)**:
    - Install `pyserial` once: `pip install pyserial`
    - Run [`start_bruce_remote.bat`](./tools/bruce-web-remote/start_bruce_remote.bat) (Windows) or [`start_bruce_remote.sh`](./tools/bruce-web-remote/start_bruce_remote.sh) (macOS/Linux), then open `http://127.0.0.1:8765`.
-
-> **Portable Trick**: Unzip `BruceRemote-WebUI.zip` into `/BruceRemote/` on your MicroSD card so the standalone Web Remote travels right inside your ESP32-S3-GEEK everywhere you plug it in!
 
 ---
 
@@ -141,7 +154,7 @@ If you tried compiling Bruce for the Waveshare ESP32-S3-GEEK before and hit a bl
 2. **MicroSD Card Mount Failure (`f_mount failed: (3)` / `send_op_cond (1) returned 0x107`)**:
    - The Waveshare ESP32-S3-GEEK PCB has **zero external pull-up resistors** on the `TF1` MicroSD slot and keeps 3.3 V permanently wired to the slot.
    - **Fix**:
-     - Added `slot_config.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;` in [`lib/HAL/sd_card/SD_MMC.cpp`](./lib/HAL/sd_card/SD_MMC.cpp) (only 1-line change to upstream HAL).
+     - Added `slot_config.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;` in [`lib/HAL/sd_card/SD_MMC.cpp`](./lib/HAL/sd_card/SD_MMC.cpp) (minimal 1-line upstream HAL change).
      - Configured `-DUSE_SD_MMC=1` at **10 MHz** (`-DBOARD_MAX_SDMMC_FREQ=10000`) for clean signal rise times on internal 45 kΩ pull-ups.
      - Added `_pre_storage_gpio()` in [`boards/waveshare-esp32-s3-geek/interface.cpp`](./boards/waveshare-esp32-s3-geek/interface.cpp) to drive `D3/CS (GPIO34)` `OUTPUT HIGH` and clock idle cycles + `CMD0` before `SD.begin()`.
      - Increased `-DSERIAL_CMDS_TASK_STACK_SIZE=16384` so FatFs SD writes (`storage mkdir`, `storage ymodem`) never overflow the serial task stack.
@@ -204,7 +217,7 @@ Yes! Navigate to **Files → WebUI** (or **WiFi → WebUI**) on the device to ma
 
 ## 🦈 Upstream Bruce Project & Credits
 
-This repository is an independent community fork of [**BruceDevices/firmware**](https://github.com/BruceDevices/firmware) (v1.17) adding full board support for the **Waveshare ESP32-S3-GEEK** and a portable USB Web Remote.
+This repository is an independent community fork of [**BruceDevices/firmware**](https://github.com/BruceDevices/firmware) (v1.17) adding full board support for the **Waveshare ESP32-S3-GEEK**, a 1-click browser Web Flasher, and a portable USB Web Remote.
 
 - **Upstream Bruce Repository**: https://github.com/BruceDevices/firmware
 - **Official Bruce Wiki & Feature Docs**: https://wiki.bruce.computer/

@@ -26,3 +26,11 @@ Works on Windows, macOS, and Linux (`pyserial` required: `pip install pyserial`)
 - `Enter` or `Space`: Select (OK)
 - `Esc` or `Backspace`: Back / Escape
 - `PageUp` / `PageDown`: Previous / Next Page
+
+## Screenshots
+
+![Bruce Local Web Remote Dark Mode](../../media/waveshare-s3-geek/screenshot-remote-dark.png)
+
+![Bruce Local Web Remote Light Mode — SD Card Browser](../../media/waveshare-s3-geek/screenshot-remote-light.png)
+
+![Bruce Standalone WebSerial HTML Remote](../../media/waveshare-s3-geek/screenshot-webserial-standalone.png)

@@ -1,5 +1,7 @@
 # Waveshare ESP32-S3-GEEK V1.1 — Bruce Board Support
 
+![Waveshare ESP32-S3-GEEK V1.1 Pinout Diagram](../../media/waveshare-s3-geek/pinout-diagram.png)
+
 Board definition, hardware pinout, and technical bring-up notes for running **Bruce Firmware** on the **Waveshare ESP32-S3-GEEK V1.1** USB dongle.
 
 ## Hardware Specifications
