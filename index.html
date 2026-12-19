@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- MANDATORY: Declare light/dark support early to prevent FOUC -->
+  <meta name="color-scheme" content="light dark">
+
+  <title>Bruce Firmware for Waveshare ESP32-S3-GEEK — 1-Click Web Flasher, Pinout &amp; USB Web Remote</title>
+  <meta name="description" content="Install Bruce v1.17 firmware on Waveshare ESP32-S3-GEEK V1.1 in 1 click via browser. Fixes ST7789 black screen &amp; 1-bit SDMMC MicroSD (0x107), plus live USB Web Remote.">
+  <meta name="keywords" content="Bruce firmware, Waveshare ESP32-S3-GEEK, ESP32-S3-GEEK Bruce, ST7789 black screen fix, ESP32-S3 SDMMC 0x107, ESP32-S3-GEEK pinout, Bruce web flasher, Bruce web remote, Web Serial ESP32-S3">
+  <meta name="author" content="Ridhwan Hossain Afridi">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/">
+
+  <!-- Open Graph / Social Preview -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Bruce Firmware for Waveshare ESP32-S3-GEEK">
+  <meta property="og:title" content="Bruce Firmware for Waveshare ESP32-S3-GEEK — 1-Click Web Flasher &amp; USB Web Remote">
+  <meta property="og:description" content="Ready-to-flash Bruce v1.17 port for Waveshare ESP32-S3-GEEK V1.1 with ST7789 display fix, 1-bit SDMMC MicroSD support, 2MB QSPI PSRAM, and live USB Web Serial Remote.">
+  <meta property="og:url" content="https://ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/">
+  <meta property="og:image" content="https://ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/images/hero-banner.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Bruce Firmware v1.17 running on Waveshare ESP32-S3-GEEK USB-A dongle">
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Bruce Firmware for Waveshare ESP32-S3-GEEK — 1-Click Web Flasher &amp; Web Remote">
+  <meta name="twitter:description" content="Flash Bruce v1.17 onto your Waveshare ESP32-S3-GEEK in 1 click. ST7789 SPI3 fix, 1-bit SDMMC MicroSD support, verified pinout, and live USB Web Remote.">
+  <meta name="twitter:image" content="https://ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/images/hero-banner.png">
+
+  <!-- Structured Data (JSON-LD) for Google Rich Results -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Bruce Firmware for Waveshare ESP32-S3-GEEK",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "ESP32-S3 Firmware (Windows, macOS, Linux, ChromeOS Flasher & Remote)",
+        "softwareVersion": "1.17-waveshare-s3-geek-r1",
+        "license": "https://www.gnu.org/licenses/agpl-3.0.en.html",
+        "url": "https://ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/",
+        "downloadUrl": "https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/releases/latest",
+        "codeRepository": "https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek",
+        "image": "https://ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/images/hero-banner.png",
+        "description": "Open-source GNU AGPL-3.0 port of Bruce v1.17 firmware for the Waveshare ESP32-S3-GEEK V1.1 USB dongle featuring ST7789 SPI3 display fix, 1-bit SDMMC MicroSD support at 10 MHz, 2 MB Quad PSRAM, 1-click browser Web Flasher, and live PC USB Web Serial Remote.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "HowTo",
+        "name": "How to Install Bruce Firmware on Waveshare ESP32-S3-GEEK",
+        "description": "Flash Bruce v1.17 onto a Waveshare ESP32-S3-GEEK V1.1 USB dongle in under 2 minutes using your browser.",
+        "totalTime": "PT2M",
+        "step": [
+          {
+            "@type": "HowToStep",
+            "name": "Enter ROM Download Mode",
+            "text": "Hold the side BOOT button (GPIO0) while plugging the Waveshare ESP32-S3-GEEK into a USB-A port, then release BOOT after 1 second."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Click Install Bruce v1.17",
+            "text": "Open this page in Chrome, Edge, or Brave, click the Install Bruce v1.17 button, and select your ESP32-S3 USB Serial device."
+          },
+          {
+            "@type": "HowToStep",
+            "name": "Power Cycle for MicroSD SDMMC Mode",
+            "text": "After flashing finishes, unplug the dongle for 2 seconds and plug it back in so your FAT32 MicroSD card initializes cleanly in 1-bit SDMMC mode."
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Why did Bruce show a black screen on Waveshare ESP32-S3-GEEK?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Using USE_FSPI_PORT without TFT_MISO=-1 causes TFT_eSPI on ESP32-S3 Arduino Core 3.x to alias TFT_MISO to TFT_MOSI (GPIO11), triggering periman spiDetachBus_MISO and clearing clk_gate so tft.init() hangs forever. This port fixes it with USE_HSPI_PORT=1 (SPI3) and TFT_MISO=-1."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why is the MicroSD card not detected (error 0x107 or f_mount failed 3)?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Waveshare ESP32-S3-GEEK V1.1 has no external pull-up resistors on TF1. This firmware switches to 1-bit SDMMC at 10 MHz with SDMMC_SLOT_FLAG_INTERNAL_PULLUP, holds GPIO34 (D3/CS) HIGH, and runs a pre-mount CMD0 recovery sequence. Make sure your card is formatted FAT32 with gold pins facing down, and unplug USB for 2 seconds after flashing."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I control Bruce on Waveshare ESP32-S3-GEEK from a PC or laptop?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open the built-in Live USB Web Remote directly in Chrome, Edge, or Brave via Web Serial API (no install required), or run the included Python bridge server.py on any browser including Firefox and Safari."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What are the single-button controls on Waveshare ESP32-S3-GEEK?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Short press = Next/Down, Double press = Previous/Up, Long press = Select/OK, Extra-long press = Back/Escape on the side BOOT button (GPIO0)."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <!-- ESP Web Tools 1-Click Browser Flasher -->
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+
+  <style>
+    :root {
+      --bg-light: #f8fafc;
+      --bg-dark: #090d16;
+      --surface-light: #ffffff;
+      --surface-dark: #111827;
+      --surface-alt-light: #f1f5f9;
+      --surface-alt-dark: #162033;
+      --border-light: #cbd5e1;
+      --border-dark: #28354d;
+      --text-light: #0f172a;
+      --text-dark: #f1f5f9;
+      --muted-light: #475569;
+      --muted-dark: #94a3b8;
+      --accent-light: #6d28d9;
+      --accent-dark: #a855f7;
+      --accent-2-light: #0284c7;
+      --accent-2-dark: #38bdf8;
+      --ok-light: #047857;
+      --ok-dark: #34d399;
+      --scroll-track-light: #e2e8f0;
+      --scroll-track-dark: #0f172a;
+      --scroll-thumb-light: #64748b;
+      --scroll-thumb-dark: #475569;
+
+      /* Default light fallback values */
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-alt: var(--surface-alt-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --accent-2: var(--accent-2-light);
+      --ok: var(--ok-light);
+      --scroll-track: var(--scroll-track-light);
+      --scroll-thumb: var(--scroll-thumb-light);
+
+      @media (prefers-color-scheme: dark) {
+        --bg: var(--bg-dark);
+        --surface: var(--surface-dark);
+        --surface-alt: var(--surface-alt-dark);
+        --border: var(--border-dark);
+        --text: var(--text-dark);
+        --muted: var(--muted-dark);
+        --accent: var(--accent-dark);
+        --accent-2: var(--accent-2-dark);
+        --ok: var(--ok-dark);
+        --scroll-track: var(--scroll-track-dark);
+        --scroll-thumb: var(--scroll-thumb-dark);
+      }
+
+      @supports (color: light-dark(white, black)) {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-2: light-dark(var(--accent-2-light), var(--accent-2-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
+        --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+      }
+
+      color-scheme: light dark;
+      accent-color: var(--accent);
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .skip-link {
+      position: absolute;
+      inset-inline-start: -9999px;
+      padding: 0.75rem 1.25rem;
+      background: var(--accent);
+      color: #fff;
+      font-weight: 700;
+      border-radius: 0.5rem;
+      z-index: 100;
+    }
+    .skip-link:focus { inset-inline-start: 1rem; inset-block-start: 1rem; }
+
+    a { color: var(--accent-2); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+    a:focus-visible, button:focus-visible, summary:focus-visible, .table-wrapper:focus-visible {
+      outline: 3px solid var(--accent-2);
+      outline-offset: 2px;
+    }
+
+    .container {
+      width: min(1160px, 100% - 2rem);
+      margin-inline: auto;
+    }
+
+    /* Top Navbar */
+    header.topbar {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 20;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(10px);
+      border-block-end: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.25rem;
+      padding-block: 0.75rem;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand-badge {
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    nav ul {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1rem;
+      margin: 0;
+      padding: 0;
+      font-size: 0.92rem;
+      font-weight: 600;
+    }
+    nav a { color: var(--muted); text-decoration: none; }
+    nav a:hover { color: var(--text); }
+
+    /* Hero */
+    .hero {
+      padding-block: 2.25rem 2rem;
+    }
+    .hero-banner {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 1rem;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 45px rgb(0 0 0 / 0.25);
+    }
+    .hero-copy {
+      margin-block-start: 1.75rem;
+      text-align: center;
+    }
+    .hero-copy h1 {
+      margin: 0 0 0.75rem;
+      font-size: clamp(1.85rem, 3.8vw, 2.85rem);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .hero-copy p {
+      margin: 0 auto 1.5rem;
+      max-inline-size: 72ch;
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.8rem 1.35rem;
+      border-radius: 0.75rem;
+      font-weight: 700;
+      font-size: 0.98rem;
+      text-decoration: none;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: #7c3aed;
+      color: #ffffff;
+      border-color: #8b5cf6;
+    }
+    .btn-secondary {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    esp-web-install-button {
+      --esp-tools-button-color: #7c3aed;
+      --esp-tools-button-text-color: #ffffff;
+      --esp-tools-button-border-radius: 0.75rem;
+    }
+
+    /* Sections */
+    section.block {
+      padding-block: 2.25rem;
+      border-block-start: 1px solid var(--border);
+    }
+    section.block h2 {
+      margin: 0 0 0.5rem;
+      font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+    }
+    .section-lead {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+      max-inline-size: 74ch;
+    }
+
+    /* Cards & Grids */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.25rem;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.9rem;
+      padding: 1.25rem;
+    }
+    .card h3 {
+      margin: 0 0 0.5rem;
+      font-size: 1.1rem;
+    }
+    .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+    /* Gallery Figure Cards */
+    figure.shot {
+      margin: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.9rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    figure.shot img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    figure.shot figcaption {
+      padding: 0.85rem 1rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+      border-block-start: 1px solid var(--border);
+    }
+    figure.shot figcaption strong { color: var(--text); }
+
+    /* Code blocks (always dark for contrast) */
+    pre {
+      color-scheme: dark;
+      accent-color: var(--accent);
+      background: #0b1120;
+      color: #e2e8f0;
+      border: 1px solid #28354d;
+      border-radius: 0.75rem;
+      padding: 1rem 1.15rem;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      line-height: 1.55;
+      margin: 0.75rem 0 1rem;
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--surface-alt);
+      padding: 0.12rem 0.35rem;
+      border-radius: 0.3rem;
+    }
+    pre code { background: none; padding: 0; font-size: inherit; }
+
+    /* Flasher Callout Box */
+    .flash-box {
+      background: var(--surface);
+      border: 2px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+      border-radius: 1rem;
+      padding: 1.5rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+    .flash-steps {
+      margin: 0;
+      padding-inline-start: 1.25rem;
+      display: grid;
+      gap: 0.45rem;
+    }
+    .flash-note {
+      padding: 0.8rem 1rem;
+      border-radius: 0.65rem;
+      background: color-mix(in srgb, var(--ok) 12%, var(--surface-alt));
+      border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent);
+      font-size: 0.92rem;
+    }
+
+    /* Responsive Accessible Pinout Table (per Modern Web Guidance) */
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(560px, 78vh);
+      container-type: inline-size;
+      border: 1px solid var(--border);
+      border-radius: 0.9rem;
+      background: var(--surface);
+    }
+    table.pinout {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.93rem;
+      --label-2: "Signal";
+      --label-3: "GPIO";
+      --label-4: "Bruce Configuration";
+    }
+    table.pinout caption {
+      text-align: start;
+      padding: 0.9rem 1rem;
+      font-weight: 700;
+      color: var(--text);
+      background: var(--surface-alt);
+      border-block-end: 1px solid var(--border);
+    }
+    table.pinout thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+    table.pinout thead th {
+      text-align: start;
+      padding: 0.75rem 1rem;
+      background: var(--surface-alt);
+      border-block-end: 1px solid var(--border);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    table.pinout tbody th,
+    table.pinout tbody td {
+      padding: 0.75rem 1rem;
+      border-block-end: 1px solid var(--border);
+      vertical-align: top;
+    }
+    table.pinout tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      text-align: start;
+      background: var(--surface);
+      font-weight: 700;
+    }
+    @container (width < 600px) {
+      table.pinout, table.pinout thead, table.pinout tbody,
+      table.pinout tr, table.pinout th, table.pinout td {
+        display: block;
+      }
+      table.pinout thead { display: none; }
+      table.pinout tr {
+        margin: 0.75rem;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        overflow: hidden;
+      }
+      table.pinout tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--surface-alt);
+      }
+      table.pinout td:nth-child(2)::before { content: var(--label-2) ": "; font-weight: 700; color: var(--muted); }
+      table.pinout td:nth-child(3)::before { content: var(--label-3) ": "; font-weight: 700; color: var(--muted); }
+      table.pinout td:nth-child(4)::before { content: var(--label-4) ": "; font-weight: 700; color: var(--muted); }
+    }
+
+    /* Accessible Non-Exclusive <details> FAQ Accordion (per Modern Web Guidance) */
+    .accordion {
+      display: grid;
+      gap: 0.75rem;
+    }
+    .accordion details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.8rem;
+      overflow: hidden;
+    }
+    .accordion summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 1rem 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .accordion summary::-webkit-details-marker { display: none; }
+    .accordion summary::before {
+      content: "▾";
+      display: inline-block;
+      color: var(--accent);
+      font-size: 1.05rem;
+      rotate: -90deg;
+      flex-shrink: 0;
+    }
+    .accordion details[open] > summary::before { rotate: 0deg; }
+    @media (prefers-reduced-motion: no-preference) {
+      .accordion summary::before { transition: rotate 0.2s ease; }
+      .accordion details::details-content {
+        transition: block-size 0.25s ease-in-out, content-visibility 0.25s ease-in-out allow-discrete;
+      }
+    }
+    .accordion details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+    }
+    .accordion details:not([open])::details-content { block-size: 0; }
+    .accordion .faq-body {
+      padding: 0 1.15rem 1.1rem 2.35rem;
+      color: var(--muted);
+    }
+    .accordion .faq-body p { margin: 0 0 0.5rem; }
+    .accordion .faq-body p:last-child { margin: 0; }
+
+    /* Legacy scrollbar fallback for browsers without scrollbar-color */
+    @supports not (scrollbar-color: auto) {
+      :root { scrollbar-width: auto; }
+      ::-webkit-scrollbar { width: 12px; height: 12px; }
+      ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); }
+      ::-webkit-scrollbar-track { background: var(--scroll-track); }
+    }
+
+    footer {
+      border-block-start: 1px solid var(--border);
+      padding-block: 2rem 3rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="./">
+        <span>🦈 Bruce ESP32-S3-GEEK</span>
+        <span class="brand-badge">v1.17 • AGPL-3.0</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <ul>
+          <li><a href="#web-flasher">1-Click Flash</a></li>
+          <li><a href="#screenshots">Screenshots</a></li>
+          <li><a href="#web-remote">USB Web Remote</a></li>
+          <li><a href="#pinout">Pinout</a></li>
+          <li><a href="#fixes">Fixes</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek">GitHub Repo</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <section class="hero" aria-labelledby="hero-title">
+      <img
+        class="hero-banner"
+        src="./images/hero-banner.png"
+        alt="Bruce Firmware v1.17 running on Waveshare ESP32-S3-GEEK USB-A dongle with ST7789 1.14-inch IPS display and MicroSD slot"
+        width="1280"
+        height="640"
+        fetchpriority="high"
+      >
+      <div class="hero-copy">
+        <h1 id="hero-title">Bruce Firmware for Waveshare ESP32-S3-GEEK</h1>
+        <p>
+          Complete, hardware-verified <strong>Bruce v1.17</strong> port for the <strong>Waveshare ESP32-S3-GEEK V1.1</strong> USB dongle
+          (<code>ESP32-S3R2</code>, 16&nbsp;MB Flash, 2&nbsp;MB Quad PSRAM, 1.14&Prime; ST7789 IPS LCD, 1-bit SDMMC MicroSD)
+          with a <strong>1-click browser Web Flasher</strong> and <strong>live PC USB Web Remote</strong>.
+        </p>
+        <div class="cta-row">
+          <esp-web-install-button manifest="./firmware/manifest.json">
+            <button slot="activate" class="btn btn-primary" type="button">⚡ Install Bruce v1.17 via USB</button>
+            <span slot="unsupported">
+              <a class="btn btn-primary" href="https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/releases/latest">⬇ Download Release Binary</a>
+            </span>
+            <span slot="not-allowed">
+              <a class="btn btn-primary" href="https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/releases/latest">⬇ Download Release Binary</a>
+            </span>
+          </esp-web-install-button>
+          <a class="btn btn-secondary" href="./remote.html">🎮 Launch Live USB Web Remote</a>
+          <a class="btn btn-ghost" href="https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek">📦 View Source on GitHub</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="web-flasher" aria-labelledby="flash-heading">
+      <h2 id="flash-heading">⚡ 1-Click Browser Web Flasher &amp; CLI Install</h2>
+      <p class="section-lead">
+        Flash the complete merged factory image (<code>Bruce-waveshare-esp32-s3-geek-factory.bin</code> at <code>0x0</code>) straight from Chrome, Edge, or Brave—or install with <code>esptool</code>.
+      </p>
+      <div class="flash-box">
+        <ol class="flash-steps">
+          <li><strong>Enter ROM Download Mode</strong> (if blank or running non-Bruce firmware): hold the side <code>BOOT</code> button (<code>GPIO0</code>) while plugging the ESP32-S3-GEEK into USB-A, then release after 1 second.</li>
+          <li>Click <strong>Install Bruce v1.17 via USB</strong> above, choose <code>USB JTAG/serial debug unit</code> (VID:PID <code>303A:1001</code>), and wait ~40 seconds for flashing to verify.</li>
+          <li><strong>Unplug USB for 2 seconds and plug back in</strong> so your FAT32 MicroSD card performs a clean 3.3&nbsp;V power-on reset into 1-bit SDMMC mode.</li>
+        </ol>
+        <div class="flash-note">
+          <strong>MicroSD Card Ready:</strong> Verified on a 64&nbsp;GB FAT32 MicroSDXC card. Insert with gold pins facing <strong>down</strong> toward the PCB.
+          Download release assets directly:
+          <a href="https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/releases/latest">GitHub Releases (<code>v1.17-waveshare-s3-geek-r1</code>)</a>.
+        </div>
+        <div>
+          <strong>Prefer <code>esptool</code> CLI?</strong>
+          <pre><code>esptool --chip esp32s3 --port COM16 --baud 921600 --before default-reset --after hard-reset write-flash -z --flash-mode dio --flash-freq 80m --flash-size 16MB 0x0 Bruce-waveshare-esp32-s3-geek-factory.bin</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" id="screenshots" aria-labelledby="gallery-heading">
+      <h2 id="gallery-heading">📸 Screenshots, Pinout &amp; Architecture Gallery</h2>
+      <p class="section-lead">
+        Real captures of the Waveshare ESP32-S3-GEEK running Bruce v1.17, the live 240×135 USB Web Remote in dark &amp; light themes, and schematic-verified hardware diagrams.
+      </p>
+      <div class="grid-2">
+        <figure class="shot">
+          <img src="./images/hardware-showcase.jpg" alt="Waveshare ESP32-S3-GEEK dongle plugged into a laptop USB-A port showing glowing Bruce v1.17 WiFi menu" width="1344" height="756" loading="lazy">
+          <figcaption><strong>Hardware Showcase:</strong> Waveshare ESP32-S3-GEEK V1.1 plugged directly into a laptop USB-A port running Bruce v1.17 on its 1.14&Prime; ST7789 IPS display.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="./images/screenshot-remote-dark.png" alt="Bruce Local Web Remote in dark mode showing live 240x135 mirrored Bruce screen, 14-item clickable main menu, D-pad, and serial CLI" width="1440" height="940" loading="lazy">
+          <figcaption><strong>Live USB Web Remote (Dark Mode):</strong> Real-time 240×135 ST7789 display mirror, clickable 14-item Main Menu, D-pad &amp; keyboard control, and Bruce Serial CLI.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="./images/screenshot-remote-light.png" alt="Bruce Local Web Remote in light mode browsing SD card /BruceRemote folder" width="1440" height="940" loading="lazy">
+          <figcaption><strong>MicroSD Browser (Light Mode):</strong> Browsing <code>/BruceRemote</code> stored on the internal 64&nbsp;GB MicroSD card with synchronized menu items and CLI output.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="./images/screenshot-webserial-standalone.png" alt="Zero-install standalone WebSerial HTML remote controlling Bruce over USB directly in Chrome" width="1440" height="940" loading="lazy">
+          <figcaption><strong>Zero-Install Standalone Web Serial:</strong> Open <a href="./remote.html"><code>remote.html</code></a> directly in Chrome/Edge/Brave—or run offline straight off the MicroSD card.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="./images/pinout-diagram.png" alt="Complete Waveshare ESP32-S3-GEEK V1.1 hardware pinout diagram for ST7789 SPI3, 1-bit SDMMC TF1, BOOT button, and H1/H2/H3 headers" width="1600" height="1020" loading="lazy">
+          <figcaption><strong>Schematic-Verified Pinout Diagram:</strong> Exact GPIOs for ST7789 SPI3, MicroSD TF1 1-bit SDMMC, BOOT button (<code>GPIO0</code>), and SH1.0 headers <code>H1</code>/<code>H2</code>/<code>H3</code>.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="./images/architecture-diagram.png" alt="Bruce ESP32-S3-GEEK architecture diagram showing Web Serial, Python Bridge, Web Flasher, SPI3 display engine, and 1-bit SDMMC" width="1500" height="720" loading="lazy">
+          <figcaption><strong>System Architecture:</strong> Three ways to flash and control Bruce alongside the SPI3 display fix and 1-bit SDMMC 10&nbsp;MHz storage engine.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="block" id="web-remote" aria-labelledby="remote-heading">
+      <h2 id="remote-heading">🎮 Control Your ESP32-S3-GEEK From Any PC or Laptop</h2>
+      <p class="section-lead">
+        Navigate Bruce effortlessly without relying on single-button press timing. Your 240×135 display streams live over USB CDC (<code>0xAA</code> binary draw opcodes) with full keyboard &amp; mouse support.
+      </p>
+      <div class="grid-3">
+        <article class="card">
+          <h3>1. Hosted Live Over HTTPS</h3>
+          <p>Launch <a href="./remote.html"><strong>Bruce Live USB Web Remote</strong></a> right in Chrome, Edge, Brave, or Opera—zero files to install or configure.</p>
+        </article>
+        <article class="card">
+          <h3>2. Portable on Your MicroSD Card</h3>
+          <p>Extract <code>BruceRemote-WebUI.zip</code> from Releases into <code>/BruceRemote/</code> on your MicroSD card so the standalone HTML remote travels inside the dongle.</p>
+        </article>
+        <article class="card">
+          <h3>3. Local Python Bridge (Any Browser)</h3>
+          <p>Use Firefox or Safari? Run <code>start_bruce_remote.bat</code> (Windows) or <code>start_bruce_remote.sh</code> (macOS/Linux) and open <code>http://127.0.0.1:8765</code>.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" id="pinout" aria-labelledby="pinout-heading">
+      <h2 id="pinout-heading">📌 Schematic-Verified Hardware Pinout (V1.1)</h2>
+      <p class="section-lead">
+        Every pin mapping below is verified against the official Waveshare ESP32-S3-GEEK V1.1 schematic and live hardware tests.
+      </p>
+      <div tabindex="0" role="region" aria-labelledby="pinout-caption" class="table-wrapper">
+        <table class="pinout">
+          <caption id="pinout-caption">Waveshare ESP32-S3-GEEK V1.1 GPIO &amp; Peripheral Mapping in Bruce v1.17</caption>
+          <thead>
+            <tr>
+              <th scope="col">Subsystem</th>
+              <th scope="col">Signal</th>
+              <th scope="col">GPIO</th>
+              <th scope="col">Bruce Configuration</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">ST7789 1.14&Prime; IPS LCD</th>
+              <td>MOSI / SCLK / CS</td>
+              <td><code>11</code> / <code>12</code> / <code>10</code></td>
+              <td><code>USE_HSPI_PORT=1</code> (SPI3), 40&nbsp;MHz, <code>ROTATION=1</code>, <code>CGRAM_OFFSET</code>, <code>TFT_INVERSION_ON</code></td>
+            </tr>
+            <tr>
+              <th scope="row">Display Control</th>
+              <td>DC / RST / BL / MISO</td>
+              <td><code>8</code> / <code>9</code> / <code>7</code> / <code>-1</code></td>
+              <td><code>TFT_BACKLIGHT_ON=HIGH</code> (NPN <code>SS8050</code> w/ 10&nbsp;kΩ pull-up); <code>TFT_MISO=-1</code> required</td>
+            </tr>
+            <tr>
+              <th scope="row">MicroSD Slot (TF1)</th>
+              <td>CLK / CMD / D0</td>
+              <td><code>36</code> / <code>35</code> / <code>37</code></td>
+              <td><code>USE_SD_MMC=1</code>, 1-bit SDMMC @ 10&nbsp;MHz, <code>SDMMC_SLOT_FLAG_INTERNAL_PULLUP</code></td>
+            </tr>
+            <tr>
+              <th scope="row">MicroSD Idle Lines</th>
+              <td>D1 / D2 / D3 (CS)</td>
+              <td><code>33</code> / <code>38</code> / <code>34</code></td>
+              <td><code>D1</code>/<code>D2</code> <code>INPUT_PULLUP</code>; <strong><code>GPIO34</code> driven <code>OUTPUT HIGH</code></strong> + pre-mount <code>CMD0</code> recovery</td>
+            </tr>
+            <tr>
+              <th scope="row">User Button (Key1)</th>
+              <td>BOOT</td>
+              <td><code>0</code></td>
+              <td><code>HAS_1_BUTTON=1</code> (Short=Next, Double=Prev, Long=OK, Extra-Long=Back)</td>
+            </tr>
+            <tr>
+              <th scope="row">Native USB-A Male</th>
+              <td>D- / D+</td>
+              <td><code>19</code> / <code>20</code></td>
+              <td><code>ARDUINO_USB_MODE=1</code>, <code>ARDUINO_USB_CDC_ON_BOOT=1</code>, 16&nbsp;KB <code>serialcmds</code> stack</td>
+            </tr>
+            <tr>
+              <th scope="row">H1 I²C Header (SH1.0)</th>
+              <td>GND / 3V3 / SDA / SCL</td>
+              <td><code>16</code> (SDA), <code>17</code> (SCL)</td>
+              <td>Pre-configured in <code>bruceConfigPins.i2c_bus</code></td>
+            </tr>
+            <tr>
+              <th scope="row">H2 GPIO Header (SH1.0)</th>
+              <td>General Purpose I/O</td>
+              <td><code>13</code>, <code>14</code>, <code>6</code></td>
+              <td>Free GPIOs for IR TX/RX, CC1101, NRF24, NeoPixel</td>
+            </tr>
+            <tr>
+              <th scope="row">H3 UART0 Header (SH1.0)</th>
+              <td>RX / GND / TX</td>
+              <td><code>44</code> (RX), <code>43</code> (TX)</td>
+              <td>Pre-configured in <code>bruceConfigPins.uart_bus</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="block" id="fixes" aria-labelledby="fixes-heading">
+      <h2 id="fixes-heading">🛠️ Key Engineering Fixes in This Port</h2>
+      <p class="section-lead">
+        Solved the two hardware blockers that prevent stock Bruce builds from booting or mounting MicroSD cards on the Waveshare ESP32-S3-GEEK.
+      </p>
+      <div class="grid-2">
+        <article class="card">
+          <h3>ST7789 Black Screen / <code>tft.init()</code> Deadlock Fix</h3>
+          <p>
+            On ESP32-S3 with Arduino Core 3.x, compiling <code>TFT_eSPI</code> with <code>USE_FSPI_PORT</code> aliases <code>TFT_MISO</code> to <code>TFT_MOSI</code> (<code>GPIO11</code>).
+            <code>periman</code> detaches MISO when MOSI claims GPIO11, calling <code>spiStopBus()</code> and zeroing <code>clk_gate</code>, causing <code>writecommand()</code> to hang forever.
+            Switching to <code>USE_HSPI_PORT=1</code> (SPI3) with <code>TFT_MISO=-1</code> and <code>TOUCH_CS=-1</code> resolves it cleanly.
+          </p>
+        </article>
+        <article class="card">
+          <h3>MicroSD <code>f_mount (3)</code> / <code>0x107</code> Fix</h3>
+          <p>
+            The Waveshare ESP32-S3-GEEK V1.1 PCB omits external 10&nbsp;kΩ pull-ups on <code>TF1</code>.
+            This port enables <code>SDMMC_SLOT_FLAG_INTERNAL_PULLUP</code> in <code>SD_MMC.cpp</code>, runs 1-bit SDMMC at <strong>10&nbsp;MHz</strong>, drives <code>GPIO34 (D3/CS)</code> firmly HIGH,
+            clocks a pre-mount recovery + <code>CMD0</code> sequence in <code>_pre_storage_gpio()</code>, and increases <code>SERIAL_CMDS_TASK_STACK_SIZE</code> to 16&nbsp;KB.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" id="faq" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">❓ Frequently Asked Questions</h2>
+      <div class="accordion">
+        <details open>
+          <summary>Why isn't my MicroSD card detected right after flashing (error 0x107)?</summary>
+          <div class="faq-body">
+            <p>Ensure your MicroSD card is formatted as <strong>FAT32</strong> (not exFAT) and inserted with <strong>gold contacts facing down</strong> toward the PCB until it clicks.</p>
+            <p>Then <strong>unplug USB for 2–3 seconds and plug back in</strong>. Previous SPI-mode firmware latches SD cards into SPI mode until 3.3&nbsp;V power is physically removed.</p>
+          </div>
+        </details>
+        <details>
+          <summary>How do I put the Waveshare ESP32-S3-GEEK into ROM Download Mode?</summary>
+          <div class="faq-body">
+            <p>There is no hardware RESET button on this dongle. Unplug it, <strong>hold the side BOOT button (GPIO0)</strong>, plug it into USB-A, and release BOOT after 1 second. It will enumerate as Espressif USB Serial/JTAG (<code>303A:1001</code>).</p>
+          </div>
+        </details>
+        <details>
+          <summary>Does this work with 2 MB Quad PSRAM without crashing Wi-Fi or BLE?</summary>
+          <div class="faq-body">
+            <p>Yes. The Waveshare ESP32-S3-GEEK uses an <strong>ESP32-S3R2</strong> (2&nbsp;MB Quad QSPI PSRAM), not Octal OPI PSRAM. This board config explicitly sets <code>board_build.arduino.memory_type = qio_qspi</code> so the full 2,097,152 bytes of PSRAM initialize cleanly at boot.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Is this an official BruceDevices release, and what is the license?</summary>
+          <div class="faq-body">
+            <p>This is an independent community fork of <a href="https://github.com/BruceDevices/firmware">BruceDevices/firmware</a> (v1.17) licensed under <strong>GNU AGPL-3.0</strong>. All source code, board configs, and Web Remote tools are publicly available in the GitHub repository for authorized, legal security testing and education only.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong>Bruce Firmware for Waveshare ESP32-S3-GEEK</strong> • Licensed under
+        <a href="https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/blob/main/LICENSE">GNU AGPL-3.0</a> •
+        Fork of <a href="https://github.com/BruceDevices/firmware">BruceDevices/firmware</a>
+      </div>
+      <div>
+        <a href="https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek">GitHub</a> ·
+        <a href="https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/releases/latest">Releases</a> ·
+        <a href="./remote.html">Live Web Remote</a> ·
+        <a href="https://wiki.bruce.computer/">Bruce Wiki</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

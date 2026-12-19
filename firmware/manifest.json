@@ -1,0 +1,17 @@
+{
+  "name": "Bruce v1.17 for Waveshare ESP32-S3-GEEK V1.1",
+  "version": "1.17-waveshare-s3-geek-r1",
+  "home_assistant_domain": "esphome",
+  "new_install_prompt_erase": false,
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "Bruce-waveshare-esp32-s3-geek-factory.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

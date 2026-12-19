@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ridhwanhossainafridi.github.io/bruce-waveshare-esp32-s3-geek/sitemap.xml
