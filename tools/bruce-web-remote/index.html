@@ -1,0 +1,1558 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark light">
+  <title>Bruce Web Remote | ESP32-S3-GEEK Local Controller</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-light: #f3f5f9;
+      --bg-dark: #0b0e14;
+      --surface-light: #ffffff;
+      --surface-dark: #131824;
+      --surface-2-light: #e9edf5;
+      --surface-2-dark: #1b2232;
+      --border-light: #cfd7e6;
+      --border-dark: #2a344a;
+      --text-light: #101623;
+      --text-dark: #eef2fb;
+      --muted-light: #4e5b73;
+      --muted-dark: #97a6c2;
+      --accent-light: #7c2ae8;
+      --accent-dark: #b66cff;
+      --accent-fg-light: #ffffff;
+      --accent-fg-dark: #0e0717;
+      --ok-light: #127a43;
+      --ok-dark: #38e28c;
+      --warn-light: #b86200;
+      --warn-dark: #ffb347;
+      --danger-light: #c9253b;
+      --danger-dark: #ff5b71;
+      --scroll-thumb-light: #7b88a1;
+      --scroll-thumb-dark: #637394;
+      --scroll-track-light: #e2e7f0;
+      --scroll-track-dark: #141a26;
+
+      /* Default dark fallback tokens */
+      --bg: var(--bg-dark);
+      --surface: var(--surface-dark);
+      --surface-2: var(--surface-2-dark);
+      --border: var(--border-dark);
+      --text: var(--text-dark);
+      --muted: var(--muted-dark);
+      --accent: var(--accent-dark);
+      --accent-fg: var(--accent-fg-dark);
+      --ok: var(--ok-dark);
+      --warn: var(--warn-dark);
+      --danger: var(--danger-dark);
+      --scroll-thumb: var(--scroll-thumb-dark);
+      --scroll-track: var(--scroll-track-dark);
+      --radius: 12px;
+      --mono: ui-monospace, "Cascadia Mono", "Consolas", "SFMono-Regular", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+    }
+
+    :root[data-theme="system"] {
+      color-scheme: light dark;
+    }
+
+    /* Fallback for browsers without light-dark() */
+    :root[data-theme="light"] {
+      --bg: var(--bg-light);
+      --surface: var(--surface-light);
+      --surface-2: var(--surface-2-light);
+      --border: var(--border-light);
+      --text: var(--text-light);
+      --muted: var(--muted-light);
+      --accent: var(--accent-light);
+      --accent-fg: var(--accent-fg-light);
+      --ok: var(--ok-light);
+      --warn: var(--warn-light);
+      --danger: var(--danger-light);
+      --scroll-thumb: var(--scroll-thumb-light);
+      --scroll-track: var(--scroll-track-light);
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root[data-theme="system"] {
+        --bg: var(--bg-light);
+        --surface: var(--surface-light);
+        --surface-2: var(--surface-2-light);
+        --border: var(--border-light);
+        --text: var(--text-light);
+        --muted: var(--muted-light);
+        --accent: var(--accent-light);
+        --accent-fg: var(--accent-fg-light);
+        --ok: var(--ok-light);
+        --warn: var(--warn-light);
+        --danger: var(--danger-light);
+        --scroll-thumb: var(--scroll-thumb-light);
+        --scroll-track: var(--scroll-track-light);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --bg: light-dark(var(--bg-light), var(--bg-dark));
+        --surface: light-dark(var(--surface-light), var(--surface-dark));
+        --surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+        --border: light-dark(var(--border-light), var(--border-dark));
+        --text: light-dark(var(--text-light), var(--text-dark));
+        --muted: light-dark(var(--muted-light), var(--muted-dark));
+        --accent: light-dark(var(--accent-light), var(--accent-dark));
+        --accent-fg: light-dark(var(--accent-fg-light), var(--accent-fg-dark));
+        --ok: light-dark(var(--ok-light), var(--ok-dark));
+        --warn: light-dark(var(--warn-light), var(--warn-dark));
+        --danger: light-dark(var(--danger-light), var(--danger-dark));
+        --scroll-thumb: light-dark(var(--scroll-thumb-light), var(--scroll-thumb-dark));
+        --scroll-track: light-dark(var(--scroll-track-light), var(--scroll-track-dark));
+      }
+    }
+
+    html {
+      accent-color: var(--accent);
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      z-index: 1000;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    :where(a, button, input, select, canvas):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), #5240ff);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-weight: 800;
+      font-family: var(--mono);
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      line-height: 1.2;
+      letter-spacing: 0.01em;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .conn-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--danger);
+      flex-shrink: 0;
+    }
+
+    .dot.ok {
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    select, input[type="text"] {
+      min-height: 36px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.84rem;
+    }
+
+    button {
+      min-height: 36px;
+      min-width: 36px;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.06s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: transparent;
+    }
+
+    button.danger {
+      color: var(--danger);
+      border-color: color-mix(in srgb, var(--danger) 45%, var(--border));
+    }
+
+    button.active {
+      background: color-mix(in srgb, var(--accent) 20%, var(--surface-2));
+      border-color: var(--accent);
+    }
+
+    /* Main Grid Layout */
+    main {
+      width: 100%;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 18px 20px 28px;
+      display: grid;
+      grid-template-columns: minmax(340px, 1.15fr) minmax(320px, 0.85fr);
+      gap: 18px;
+      flex: 1;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-head h2 {
+      margin: 0;
+      font-size: 0.96rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .meta-tag {
+      font-size: 0.76rem;
+      font-family: var(--mono);
+      color: var(--muted);
+      background: var(--surface-2);
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    /* Hardware Screen Bezel */
+    .dongle-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 14px;
+      background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--accent) 14%, var(--surface-2)), var(--surface-2));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: auto;
+    }
+
+    .dongle-shell {
+      display: inline-flex;
+      align-items: center;
+      background: #1b1f29;
+      border: 2px solid #353d50;
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      gap: 10px;
+      max-width: 100%;
+    }
+
+    .usb-plug {
+      width: 20px;
+      height: 76px;
+      border-radius: 3px 0 0 3px;
+      background: linear-gradient(180deg, #c7ceda, #8d97aa 50%, #c7ceda);
+      border: 1px solid #6b7485;
+      margin-left: -24px;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .usb-plug::before, .usb-plug::after {
+      content: "";
+      position: absolute;
+      left: 5px;
+      width: 7px;
+      height: 12px;
+      background: #3a404d;
+      border-radius: 1px;
+    }
+    .usb-plug::before { top: 14px; }
+    .usb-plug::after { bottom: 14px; }
+
+    .screen-frame {
+      background: #000;
+      padding: 4px;
+      border-radius: 6px;
+      border: 2px solid #090b10;
+      box-shadow: inset 0 0 0 1px #242a38;
+      line-height: 0;
+    }
+
+    #bruce-canvas {
+      display: block;
+      background: #000;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      border-radius: 2px;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .screen-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* D-Pad & Controls */
+    .controller-layout {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+
+    @media (max-width: 560px) {
+      .controller-layout {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 62px);
+      grid-template-rows: repeat(3, 52px);
+      gap: 8px;
+    }
+
+    .dpad button {
+      width: 100%;
+      height: 100%;
+      padding: 4px;
+      font-size: 0.8rem;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dpad .kbd-hint {
+      font-size: 0.66rem;
+      font-family: var(--mono);
+      opacity: 0.72;
+      font-weight: 500;
+    }
+
+    .dpad .ok-btn {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: transparent;
+      font-weight: 800;
+    }
+
+    .side-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .kbd-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.83rem;
+    }
+
+    .kbd-toggle-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .kbd-toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+    }
+
+    /* Display Tuning */
+    .tuning-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .tuning-grid { grid-template-columns: 1fr; }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .field input[type="range"] {
+      width: 100%;
+      min-height: 30px;
+      cursor: pointer;
+    }
+
+    .swatches {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      min-width: 28px;
+      min-height: 28px;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+    }
+
+    /* Live Menu Explorer */
+    .menu-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 7px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+    }
+
+    .menu-list button {
+      width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+      padding: 7px 10px;
+      font-size: 0.82rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .menu-list button .idx {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      opacity: 0.65;
+      min-width: 18px;
+    }
+
+    .menu-list button.hovered {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 22%, var(--surface-2));
+    }
+
+    /* Quick App Chips */
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      min-height: 30px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-family: var(--mono);
+      border-radius: 999px;
+    }
+
+    /* Serial Terminal */
+    .terminal-wrap {
+      color-scheme: dark;
+      background: #0a0d14;
+      color: #d9e4f5;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      height: 260px;
+      overflow-y: auto;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      scrollbar-width: thin;
+      scrollbar-color: #637394 #121722;
+    }
+
+    .term-line { margin: 0; }
+    .term-line.cmd { color: #b66cff; font-weight: 600; }
+    .term-line.host { color: #38e28c; }
+    .term-line.err { color: #ff6b81; }
+
+    .cli-form {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .cli-form input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Scrollbar fallback for older WebKit browsers */
+    @supports not (scrollbar-color: auto) {
+      .menu-list, .terminal-wrap {
+        scrollbar-width: auto;
+      }
+      .menu-list::-webkit-scrollbar, .terminal-wrap::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+      }
+      .menu-list::-webkit-scrollbar-thumb, .terminal-wrap::-webkit-scrollbar-thumb {
+        background: var(--scroll-thumb);
+        border-radius: 4px;
+      }
+      .menu-list::-webkit-scrollbar-track, .terminal-wrap::-webkit-scrollbar-track {
+        background: var(--scroll-track);
+      }
+    }
+
+    @media (pointer: coarse) {
+      button, select, input[type="text"] {
+        min-height: 44px;
+      }
+      .dpad {
+        grid-template-columns: repeat(3, 72px);
+        grid-template-rows: repeat(3, 58px);
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to controls</a>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">B</div>
+      <div>
+        <h1>Bruce Local Web Remote</h1>
+        <p class="brand-sub" id="device-meta">Waveshare ESP32-S3-GEEK · USB Serial Bridge</p>
+      </div>
+    </div>
+
+    <div class="conn-bar">
+      <div class="status-pill" id="conn-pill">
+        <span class="dot" id="conn-dot" aria-hidden="true"></span>
+        <span id="conn-text">Disconnected</span>
+      </div>
+
+      <label for="port-select" class="visually-hidden">Serial Port</label>
+      <select id="port-select" aria-label="Serial Port">
+        <option value="auto">Auto (ESP32-S3)</option>
+      </select>
+
+      <button type="button" id="btn-refresh-ports" title="Refresh serial ports">Scan</button>
+      <button type="button" id="btn-connect" class="primary">Connect</button>
+      <button type="button" id="btn-disconnect" hidden>Disconnect</button>
+      <button type="button" id="btn-hw-reset" class="danger">HW Reset</button>
+
+      <label for="theme-select" class="visually-hidden">Color Theme</label>
+      <select id="theme-select" aria-label="Color Theme">
+        <option value="dark">Dark</option>
+        <option value="system">System</option>
+        <option value="light">Light</option>
+      </select>
+    </div>
+  </header>
+
+  <div id="status-live" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <main id="main-content" tabindex="-1">
+    <!-- LEFT COLUMN: Live Screen + Hardware Remote + Display Controls -->
+    <div class="col">
+      <section class="card">
+        <div class="card-head">
+          <h2>Live Display Mirror</h2>
+          <div class="btn-group">
+            <span class="meta-tag" id="screen-res-tag">240×135</span>
+            <span class="meta-tag" id="pkt-counter">0 pkts</span>
+          </div>
+        </div>
+
+        <div class="dongle-stage">
+          <div class="dongle-shell">
+            <div class="usb-plug" aria-hidden="true"></div>
+            <div class="screen-frame">
+              <canvas id="bruce-canvas" width="240" height="135"
+                role="img" aria-label="Live mirrored display of Waveshare ESP32-S3-GEEK running Bruce firmware"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="screen-toolbar">
+          <div class="btn-group">
+            <button type="button" data-zoom="2">2×</button>
+            <button type="button" data-zoom="2.5" class="active">2.5×</button>
+            <button type="button" data-zoom="3">3×</button>
+            <button type="button" data-zoom="fit">Fit</button>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="btn-stream-toggle" aria-pressed="true">Pause Stream</button>
+            <button type="button" id="btn-redraw">Force Redraw</button>
+            <button type="button" id="btn-snapshot">Save PNG</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Remote Controller</h2>
+          <span class="meta-tag">Arrows / WASD · Enter · Esc</span>
+        </div>
+
+        <div class="controller-layout">
+          <div class="dpad" role="group" aria-label="Directional navigation pad">
+            <button type="button" data-nav="prevpage">PgUp<span class="kbd-hint">PgUp</span></button>
+            <button type="button" data-nav="up">▲ Up<span class="kbd-hint">W / ↑</span></button>
+            <button type="button" data-nav="nextpage">PgDn<span class="kbd-hint">PgDn</span></button>
+
+            <button type="button" data-nav="prev">◀ Prev<span class="kbd-hint">A / ←</span></button>
+            <button type="button" data-nav="select" class="ok-btn">OK<span class="kbd-hint">Enter</span></button>
+            <button type="button" data-nav="next">Next ▶<span class="kbd-hint">D / →</span></button>
+
+            <button type="button" data-nav="esc" class="danger" style="grid-column: 1 / 4;">
+              ✕ Back / Escape <span class="kbd-hint">(Esc / Backspace)</span>
+            </button>
+          </div>
+
+          <div class="side-controls">
+            <div class="control-row">
+              <button type="button" data-nav="down">▼ Down (S / ↓)</button>
+              <button type="button" data-nav="select" data-dur="650">Hold Select (650ms)</button>
+            </div>
+            <div class="control-row">
+              <button type="button" id="btn-sync-menu">Sync Menu List</button>
+              <button type="button" id="btn-start-webui">Start Wi-Fi WebUI</button>
+            </div>
+            <div class="kbd-toggle-row">
+              <label for="kbd-enable">
+                <input type="checkbox" id="kbd-enable" checked>
+                PC Keyboard Control Active
+              </label>
+              <span class="meta-tag" id="kbd-state">ON</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Display &amp; Hardware Tuning</h2>
+        </div>
+
+        <div class="tuning-grid">
+          <div class="field">
+            <label for="bright-slider">
+              <span>Backlight Brightness</span>
+              <span id="bright-val" class="meta-tag">200</span>
+            </label>
+            <input type="range" id="bright-slider" min="0" max="255" value="200">
+          </div>
+
+          <div class="field">
+            <label for="accent-picker">
+              <span>Bruce UI Color</span>
+              <span id="accent-val" class="meta-tag">#A800FF</span>
+            </label>
+            <div class="swatches">
+              <input type="color" id="accent-picker" value="#a800ff" aria-label="Custom Bruce UI hex color"
+                     style="width:36px;height:30px;padding:1px;border-radius:6px;border:1px solid var(--border);background:var(--surface-2);cursor:pointer;">
+              <button type="button" class="swatch" data-hex="A800FF" style="background:#a800ff" aria-label="Set Bruce color purple"></button>
+              <button type="button" class="swatch" data-hex="00E5FF" style="background:#00e5ff" aria-label="Set Bruce color cyan"></button>
+              <button type="button" class="swatch" data-hex="00FF66" style="background:#00ff66" aria-label="Set Bruce color green"></button>
+              <button type="button" class="swatch" data-hex="FF8000" style="background:#ff8000" aria-label="Set Bruce color orange"></button>
+              <button type="button" class="swatch" data-hex="FF2A55" style="background:#ff2a55" aria-label="Set Bruce color red"></button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN: Clickable Live Menu + Quick Apps + Serial Terminal -->
+    <aside class="col">
+      <section class="card">
+        <div class="card-head">
+          <h2 id="menu-heading">Live Menu</h2>
+          <span class="meta-tag" id="menu-count">0 items</span>
+        </div>
+        <ul class="menu-list" id="menu-list" role="list"></ul>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Quick Module Launchers</h2>
+          <span class="meta-tag">loader open</span>
+        </div>
+        <div class="chip-wrap" id="loader-chips">
+          <button type="button" class="chip" data-loader="WiFi">WiFi</button>
+          <button type="button" class="chip" data-loader="BLE">BLE</button>
+          <button type="button" class="chip" data-loader="RF">RF</button>
+          <button type="button" class="chip" data-loader="IR">IR</button>
+          <button type="button" class="chip" data-loader="RFID">RFID</button>
+          <button type="button" class="chip" data-loader="Files">Files</button>
+          <button type="button" class="chip" data-loader="Clock">Clock</button>
+          <button type="button" class="chip" data-loader="Wire Tools">Wire Tools</button>
+          <button type="button" class="chip" data-loader="Config">Config</button>
+          <button type="button" class="chip" data-loader="Others">Others</button>
+          <button type="button" class="chip" data-loader="BadUSB">BadUSB</button>
+          <button type="button" class="chip" data-loader="WebUI">WebUI</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Bruce Serial CLI</h2>
+          <div class="btn-group">
+            <button type="button" id="btn-clear-log" class="chip">Clear</button>
+            <button type="button" data-cmd="reboot" class="chip danger">Reboot</button>
+          </div>
+        </div>
+
+        <div class="chip-wrap">
+          <button type="button" class="chip" data-cmd="help">help</button>
+          <button type="button" class="chip" data-cmd="info">info</button>
+          <button type="button" class="chip" data-cmd="free">free</button>
+          <button type="button" class="chip" data-cmd="uptime">uptime</button>
+          <button type="button" class="chip" data-cmd="ls">ls</button>
+          <button type="button" class="chip" data-cmd="i2c scan">i2c scan</button>
+          <button type="button" class="chip" data-cmd="settings">settings</button>
+          <button type="button" class="chip" data-cmd="optionsJSON">optionsJSON</button>
+        </div>
+
+        <div class="terminal-wrap" id="terminal" role="log" aria-label="Bruce serial terminal output"></div>
+
+        <form id="cli-form" class="cli-form" autocomplete="off">
+          <label for="cli-input" class="visually-hidden">Bruce CLI command</label>
+          <input type="text" id="cli-input" placeholder="Type Bruce command (e.g. help, wifi on, i2c scan)...">
+          <button type="submit" class="primary">Send</button>
+        </form>
+      </section>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+
+      const canvas = $("bruce-canvas");
+      const ctx = canvas.getContext("2d");
+      const terminal = $("terminal");
+      const cliForm = $("cli-form");
+      const cliInput = $("cli-input");
+      const portSelect = $("port-select");
+      const themeSelect = $("theme-select");
+      const statusLive = $("status-live");
+
+      let connected = false;
+      let streaming = true;
+      let currentZoom = 2.5;
+      let cmdHistory = [];
+      let historyIdx = -1;
+      let brightTimer = null;
+
+      function announce(msg) {
+        statusLive.textContent = msg;
+      }
+
+      // Theme persistence
+      const savedTheme = localStorage.getItem("bruce-remote-theme") || "dark";
+      document.documentElement.dataset.theme = savedTheme;
+      themeSelect.value = savedTheme;
+      themeSelect.addEventListener("change", () => {
+        document.documentElement.dataset.theme = themeSelect.value;
+        localStorage.setItem("bruce-remote-theme", themeSelect.value);
+      });
+
+      // Canvas Zoom
+      function applyZoom(zoomVal) {
+        currentZoom = zoomVal;
+        document.querySelectorAll("[data-zoom]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.zoom === String(zoomVal));
+        });
+        if (zoomVal === "fit") {
+          canvas.style.width = "100%";
+          canvas.style.height = "auto";
+        } else {
+          const z = parseFloat(zoomVal) || 2.5;
+          canvas.style.width = `${Math.round(canvas.width * z)}px`;
+          canvas.style.height = `${Math.round(canvas.height * z)}px`;
+        }
+      }
+      document.querySelectorAll("[data-zoom]").forEach((btn) => {
+        btn.addEventListener("click", () => applyZoom(btn.dataset.zoom));
+      });
+      applyZoom(2.5);
+
+      // ============================================================
+      // Bruce Official Binary tft_logger Renderer (Opcodes 0..21, 99)
+      // ============================================================
+      const KEYS_MAP = {
+        0: ["fg"],                                                    // FILLSCREEN
+        1: ["x", "y", "w", "h", "fg"],                                // DRAWRECT
+        2: ["x", "y", "w", "h", "fg"],                                // FILLRECT
+        3: ["x", "y", "w", "h", "r", "fg"],                           // DRAWROUNDRECT
+        4: ["x", "y", "w", "h", "r", "fg"],                           // FILLROUNDRECT
+        5: ["x", "y", "r", "fg"],                                     // DRAWCIRCLE
+        6: ["x", "y", "r", "fg"],                                     // FILLCIRCLE
+        7: ["x", "y", "x2", "y2", "x3", "y3", "fg"],                  // DRAWTRIANGLE
+        8: ["x", "y", "x2", "y2", "x3", "y3", "fg"],                  // FILLTRIANGLE
+        9: ["x", "y", "rx", "ry", "fg"],                              // DRAWELLIPSE
+        10: ["x", "y", "rx", "ry", "fg"],                             // FILLELLIPSE
+        11: ["x", "y", "x1", "y1", "fg"],                             // DRAWLINE
+        12: ["x", "y", "r", "ir", "startAngle", "endAngle", "fg", "bg"], // DRAWARC
+        13: ["x", "y", "bx", "by", "wd", "fg", "bg"],                 // DRAWWIDELINE
+        14: ["x", "y", "size", "fg", "bg", "txt"],                    // DRAWCENTRESTRING
+        15: ["x", "y", "size", "fg", "bg", "txt"],                    // DRAWRIGHTSTRING
+        16: ["x", "y", "size", "fg", "bg", "txt"],                    // DRAWSTRING
+        17: ["x", "y", "size", "fg", "bg", "txt"],                    // PRINT
+        18: ["x", "y", "center", "ms", "fs", "file"],                 // DRAWIMAGE
+        19: ["x", "y", "fg"],                                         // DRAWPIXEL
+        20: ["x", "y", "h", "fg"],                                    // DRAWFASTVLINE
+        21: ["x", "y", "w", "fg"],                                    // DRAWFASTHLINE
+        99: ["w", "h", "rotation"],                                   // SCREEN_INFO
+      };
+
+      const utf8Decoder = new TextDecoder("utf-8");
+
+      function color565toCSS(c) {
+        const r = Math.round((((c >> 11) & 0x1f) * 255) / 31);
+        const g = Math.round((((c >> 5) & 0x3f) * 255) / 63);
+        const b = Math.round(((c & 0x1f) * 255) / 31);
+        return `rgb(${r},${g},${b})`;
+      }
+
+      function toSigned16(v) {
+        return v >= 0x8000 ? v - 0x10000 : v;
+      }
+
+      function drawRoundRectPath(x, y, w, h, r, fill) {
+        const rad = Math.max(0, Math.min(r, w / 2, h / 2));
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.arcTo(x + w, y, x + w, y + h, rad);
+        ctx.arcTo(x + w, y + h, x, y + h, rad);
+        ctx.arcTo(x, y + h, x, y, rad);
+        ctx.arcTo(x, y, x + w, y, rad);
+        ctx.closePath();
+        if (fill) ctx.fill();
+        else ctx.stroke();
+      }
+
+      function base64ToBytes(b64) {
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function renderTFTBytes(data) {
+        let offset = 0;
+        while (offset + 3 <= data.length) {
+          if (data[offset] !== 0xaa) {
+            offset++;
+            continue;
+          }
+          const size = data[offset + 1];
+          const fn = data[offset + 2];
+          if (size < 3 || offset + size > data.length || !KEYS_MAP[fn]) {
+            offset++;
+            continue;
+          }
+
+          let pos = offset + 3;
+          let left = size - 3;
+          const input = {};
+          for (const key of KEYS_MAP[fn]) {
+            if (key === "txt" || key === "file") {
+              input[key] = utf8Decoder.decode(data.subarray(pos, pos + left));
+              pos += left;
+              left = 0;
+            } else if (key === "rotation" || key === "fs") {
+              input[key] = data[pos++];
+              left -= 1;
+            } else {
+              const raw16 = (data[pos] << 8) | data[pos + 1];
+              pos += 2;
+              left -= 2;
+              // Coordinates may be signed; colors/angles/dimensions unsigned
+              if (["x", "y", "x1", "y1", "x2", "y2", "x3", "y3", "bx", "by"].includes(key)) {
+                input[key] = toSigned16(raw16);
+              } else {
+                input[key] = raw16;
+              }
+            }
+          }
+          offset += size;
+
+          ctx.lineWidth = 1;
+          ctx.fillStyle = "#000";
+          ctx.strokeStyle = "#000";
+
+          switch (fn) {
+            case 99: // SCREEN_INFO
+              if (input.w >= 64 && input.h >= 64) {
+                const resized = canvas.width !== input.w || canvas.height !== input.h;
+                if (resized) {
+                  canvas.width = input.w;
+                  canvas.height = input.h;
+                  ctx.fillStyle = "#000";
+                  ctx.fillRect(0, 0, canvas.width, canvas.height);
+                  applyZoom(currentZoom);
+                }
+                $("screen-res-tag").textContent = `${input.w}×${input.h} (rot ${input.rotation})`;
+              }
+              break;
+
+            case 0: // FILLSCREEN
+              ctx.fillStyle = color565toCSS(input.fg);
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              break;
+
+            case 1: // DRAWRECT
+              ctx.strokeStyle = color565toCSS(input.fg);
+              ctx.strokeRect(input.x + 0.5, input.y + 0.5, input.w, input.h);
+              break;
+
+            case 2: // FILLRECT
+              ctx.fillStyle = color565toCSS(input.fg);
+              ctx.fillRect(input.x, input.y, input.w, input.h);
+              break;
+
+            case 3: // DRAWROUNDRECT
+              ctx.strokeStyle = color565toCSS(input.fg);
+              drawRoundRectPath(input.x + 0.5, input.y + 0.5, input.w, input.h, input.r, false);
+              break;
+
+            case 4: // FILLROUNDRECT
+              ctx.fillStyle = color565toCSS(input.fg);
+              drawRoundRectPath(input.x, input.y, input.w, input.h, input.r, true);
+              break;
+
+            case 5: // DRAWCIRCLE
+              ctx.strokeStyle = color565toCSS(input.fg);
+              ctx.beginPath();
+              ctx.arc(input.x, input.y, input.r, 0, Math.PI * 2);
+              ctx.stroke();
+              break;
+
+            case 6: // FILLCIRCLE
+              ctx.fillStyle = color565toCSS(input.fg);
+              ctx.beginPath();
+              ctx.arc(input.x, input.y, input.r, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+
+            case 7: // DRAWTRIANGLE
+              ctx.strokeStyle = color565toCSS(input.fg);
+              ctx.beginPath();
+              ctx.moveTo(input.x, input.y);
+              ctx.lineTo(input.x2, input.y2);
+              ctx.lineTo(input.x3, input.y3);
+              ctx.closePath();
+              ctx.stroke();
+              break;
+
+            case 8: // FILLTRIANGLE
+              ctx.fillStyle = color565toCSS(input.fg);
+              ctx.beginPath();
+              ctx.moveTo(input.x, input.y);
+              ctx.lineTo(input.x2, input.y2);
+              ctx.lineTo(input.x3, input.y3);
+              ctx.closePath();
+              ctx.fill();
+              break;
+
+            case 9: // DRAWELLIPSE
+              ctx.strokeStyle = color565toCSS(input.fg);
+              ctx.beginPath();
+              ctx.ellipse(input.x, input.y, Math.abs(input.rx), Math.abs(input.ry), 0, 0, Math.PI * 2);
+              ctx.stroke();
+              break;
+
+            case 10: // FILLELLIPSE
+              ctx.fillStyle = color565toCSS(input.fg);
+              ctx.beginPath();
+              ctx.ellipse(input.x, input.y, Math.abs(input.rx), Math.abs(input.ry), 0, 0, Math.PI * 2);
+              ctx.fill();
+              break;
+
+            case 11: // DRAWLINE
+              ctx.strokeStyle = color565toCSS(input.fg);
+              ctx.beginPath();
+              ctx.moveTo(input.x + 0.5, input.y + 0.5);
+              ctx.lineTo(input.x1 + 0.5, input.y1 + 0.5);
+              ctx.stroke();
+              break;
+
+            case 12: { // DRAWARC
+              ctx.strokeStyle = color565toCSS(input.fg);
+              ctx.lineWidth = Math.max(1, input.r - input.ir);
+              const sa = (((input.startAngle || 0) + 90) * Math.PI) / 180;
+              const ea = (((input.endAngle || 0) + 90) * Math.PI) / 180;
+              const rad = (input.r + input.ir) / 2;
+              ctx.beginPath();
+              ctx.arc(input.x, input.y, Math.max(0.5, rad), sa, ea);
+              ctx.stroke();
+              break;
+            }
+
+            case 13: // DRAWWIDELINE
+              ctx.strokeStyle = color565toCSS(input.fg);
+              ctx.lineWidth = input.wd || 1;
+              ctx.beginPath();
+              ctx.moveTo(input.x, input.y);
+              ctx.lineTo(input.bx, input.by);
+              ctx.stroke();
+              break;
+
+            case 14: // DRAWCENTRESTRING
+            case 15: // DRAWRIGHTSTRING
+            case 16: // DRAWSTRING
+            case 17: { // PRINT
+              const sz = Math.max(1, input.size || 1);
+              const bg = input.bg === input.fg ? 0 : input.bg;
+              const txt = (input.txt || "").replaceAll("\\n", "").replaceAll("\n", "");
+              const charW = sz * 6;
+              const textW = txt.length * charW;
+              const textH = sz * 8;
+              let offX = 0;
+              if (fn === 14) offX = textW / 2;
+              if (fn === 15) offX = textW;
+
+              ctx.fillStyle = color565toCSS(bg);
+              ctx.fillRect(input.x - offX, input.y, textW, textH);
+
+              ctx.fillStyle = color565toCSS(input.fg);
+              ctx.font = `bold ${textH}px ${getComputedStyle(document.documentElement).getPropertyValue("--mono") || "monospace"}`;
+              ctx.textBaseline = "top";
+              ctx.textAlign = fn === 14 ? "center" : fn === 15 ? "right" : "left";
+              ctx.fillText(txt, input.x, input.y);
+              break;
+            }
+
+            case 19: // DRAWPIXEL
+              ctx.fillStyle = color565toCSS(input.fg);
+              ctx.fillRect(input.x, input.y, 1, 1);
+              break;
+
+            case 20: // DRAWFASTVLINE
+              ctx.fillStyle = color565toCSS(input.fg);
+              ctx.fillRect(input.x, input.y, 1, input.h);
+              break;
+
+            case 21: // DRAWFASTHLINE
+              ctx.fillStyle = color565toCSS(input.fg);
+              ctx.fillRect(input.x, input.y, input.w, 1);
+              break;
+          }
+        }
+      }
+
+      // ============================================================
+      // UI State Updaters
+      // ============================================================
+      function appendLog(line) {
+        const p = document.createElement("p");
+        p.className = "term-line";
+        if (line.startsWith("COMMAND:")) p.classList.add("cmd");
+        else if (line.startsWith("[HOST]")) p.classList.add("host");
+        else if (line.includes("[E]") || line.toLowerCase().includes("error") || line.toLowerCase().includes("failed")) {
+          p.classList.add("err");
+        }
+        p.textContent = line;
+        terminal.appendChild(p);
+        while (terminal.childElementCount > 250) {
+          terminal.removeChild(terminal.firstElementChild);
+        }
+        terminal.scrollTop = terminal.scrollHeight;
+      }
+
+      function renderMenu(menu) {
+        const list = $("menu-list");
+        if (!menu || !Array.isArray(menu.options)) return;
+        $("menu-heading").textContent = menu.menu_title || menu.menu || "Live Menu";
+        $("menu-count").textContent = `${menu.options.length} items`;
+        list.innerHTML = "";
+        for (const opt of menu.options) {
+          const li = document.createElement("li");
+          const btn = document.createElement("button");
+          btn.type = "button";
+          if (opt.n === menu.active) {
+            btn.classList.add("hovered");
+            btn.setAttribute("aria-current", "true");
+          }
+          const idxSpan = document.createElement("span");
+          idxSpan.className = "idx";
+          idxSpan.textContent = String(opt.n);
+          const lblSpan = document.createElement("span");
+          lblSpan.textContent = opt.label;
+          btn.append(idxSpan, lblSpan);
+          btn.addEventListener("click", () => {
+            postJSON("/api/option", { index: opt.n });
+          });
+          li.appendChild(btn);
+          list.appendChild(li);
+        }
+      }
+
+      function updateStatus(st) {
+        connected = Boolean(st.connected);
+        streaming = Boolean(st.streaming_display);
+        $("conn-dot").classList.toggle("ok", connected);
+        $("conn-text").textContent = connected ? `Connected (${st.port})` : "Disconnected";
+        $("btn-connect").hidden = connected;
+        $("btn-disconnect").hidden = !connected;
+
+        const streamBtn = $("btn-stream-toggle");
+        streamBtn.textContent = streaming ? "Pause Stream" : "Resume Stream";
+        streamBtn.setAttribute("aria-pressed", String(streaming));
+
+        if (st.pkt_count !== undefined) {
+          $("pkt-counter").textContent = `${st.pkt_count} pkts`;
+        }
+        if (st.screen_info && st.screen_info.w) {
+          $("screen-res-tag").textContent = `${st.screen_info.w}×${st.screen_info.h} (rot ${st.screen_info.rotation})`;
+        }
+
+        const di = st.device_info || {};
+        const parts = [
+          di.device || "Waveshare ESP32-S3-GEEK",
+          di.version || "Bruce",
+          di.sdk ? `SDK ${di.sdk}` : null,
+          st.port ? `USB ${st.port}` : null,
+        ].filter(Boolean);
+        $("device-meta").textContent = parts.join(" · ");
+      }
+
+      async function postJSON(url, body = {}) {
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok && data.message) {
+            appendLog(`[HOST] Error: ${data.message}`);
+            announce(data.message);
+          }
+          return data;
+        } catch (err) {
+          appendLog(`[HOST] Network error: ${err.message}`);
+          return { ok: false };
+        }
+      }
+
+      async function refreshPorts() {
+        try {
+          const res = await fetch("/api/ports");
+          const data = await res.json();
+          const prev = portSelect.value;
+          portSelect.innerHTML = '<option value="auto">Auto (ESP32-S3)</option>';
+          for (const p of data.ports || []) {
+            const opt = document.createElement("option");
+            opt.value = p.device;
+            const tag = p.is_espressif ? " ★ ESP32-S3" : "";
+            opt.textContent = `${p.device}${tag} — ${p.description}`;
+            portSelect.appendChild(opt);
+          }
+          if (data.active && [...portSelect.options].some((o) => o.value === data.active)) {
+            portSelect.value = data.active;
+          } else if ([...portSelect.options].some((o) => o.value === prev)) {
+            portSelect.value = prev;
+          }
+        } catch (err) {
+          appendLog(`[HOST] Port scan failed: ${err.message}`);
+        }
+      }
+
+      // ============================================================
+      // Button & Form Handlers
+      // ============================================================
+      $("btn-refresh-ports").addEventListener("click", refreshPorts);
+      $("btn-connect").addEventListener("click", async () => {
+        const res = await postJSON("/api/connect", { port: portSelect.value });
+        if (res.status) updateStatus(res.status);
+        announce(res.message || "Connected");
+      });
+      $("btn-disconnect").addEventListener("click", async () => {
+        const res = await postJSON("/api/disconnect");
+        if (res.status) updateStatus(res.status);
+        announce("Disconnected");
+      });
+      $("btn-hw-reset").addEventListener("click", () => {
+        postJSON("/api/reset");
+        announce("Hardware reset sent");
+      });
+
+      $("btn-stream-toggle").addEventListener("click", () => {
+        postJSON("/api/screen", { action: streaming ? "stop" : "start" });
+      });
+      $("btn-redraw").addEventListener("click", () => {
+        postJSON("/api/screen", { action: "redraw" });
+      });
+      $("btn-snapshot").addEventListener("click", () => {
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = `bruce-screen-${Date.now()}.png`;
+        a.click();
+      });
+
+      $("btn-sync-menu").addEventListener("click", () => {
+        postJSON("/api/screen", { action: "menu" });
+      });
+      $("btn-start-webui").addEventListener("click", () => {
+        postJSON("/api/cmd", { cmd: "webui" });
+        announce("Requested Bruce Wi-Fi WebUI");
+      });
+
+      document.querySelectorAll("[data-nav]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          postJSON("/api/nav", {
+            action: btn.dataset.nav,
+            duration: parseInt(btn.dataset.dur || "1", 10),
+          });
+        });
+      });
+
+      document.querySelectorAll("[data-loader]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          postJSON("/api/loader", { app: btn.dataset.loader });
+        });
+      });
+
+      document.querySelectorAll("[data-cmd]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          postJSON("/api/cmd", { cmd: btn.dataset.cmd });
+        });
+      });
+
+      $("btn-clear-log").addEventListener("click", () => {
+        terminal.innerHTML = "";
+      });
+
+      // Brightness slider (debounced)
+      $("bright-slider").addEventListener("input", (e) => {
+        const v = e.target.value;
+        $("bright-val").textContent = v;
+        clearTimeout(brightTimer);
+        brightTimer = setTimeout(() => {
+          postJSON("/api/screen", { action: "brightness", value: parseInt(v, 10) });
+        }, 120);
+      });
+
+      // Color picker & swatches
+      function setBruceColor(hex) {
+        const clean = hex.replace("#", "").toUpperCase();
+        $("accent-val").textContent = `#${clean}`;
+        $("accent-picker").value = `#${clean.toLowerCase()}`;
+        postJSON("/api/screen", { action: "color", hex: clean });
+      }
+      $("accent-picker").addEventListener("change", (e) => setBruceColor(e.target.value));
+      document.querySelectorAll(".swatch").forEach((sw) => {
+        sw.addEventListener("click", () => setBruceColor(sw.dataset.hex));
+      });
+
+      // IME-safe CLI input + history
+      cliForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const cmd = cliInput.value.trim();
+        if (!cmd) return;
+        cmdHistory.unshift(cmd);
+        if (cmdHistory.length > 50) cmdHistory.pop();
+        historyIdx = -1;
+        cliInput.value = "";
+        postJSON("/api/cmd", { cmd });
+      });
+
+      cliInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (e.isComposing || e.keyCode === 229) return;
+          cliForm.requestSubmit();
+        } else if (e.key === "ArrowUp") {
+          if (historyIdx + 1 < cmdHistory.length) {
+            historyIdx++;
+            cliInput.value = cmdHistory[historyIdx];
+            e.preventDefault();
+          }
+        } else if (e.key === "ArrowDown") {
+          if (historyIdx > 0) {
+            historyIdx--;
+            cliInput.value = cmdHistory[historyIdx];
+          } else {
+            historyIdx = -1;
+            cliInput.value = "";
+          }
+          e.preventDefault();
+        }
+      });
+
+      // Global PC keyboard navigation shortcuts
+      const kbdCheck = $("kbd-enable");
+      kbdCheck.addEventListener("change", () => {
+        $("kbd-state").textContent = kbdCheck.checked ? "ON" : "OFF";
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (!kbdCheck.checked || !connected) return;
+        const tag = document.activeElement?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        const map = {
+          ArrowRight: "next",
+          d: "next",
+          D: "next",
+          ArrowLeft: "prev",
+          a: "prev",
+          A: "prev",
+          ArrowUp: "up",
+          w: "up",
+          W: "up",
+          ArrowDown: "down",
+          s: "down",
+          S: "down",
+          Enter: "select",
+          " ": "select",
+          Escape: "esc",
+          Backspace: "esc",
+          PageDown: "nextpage",
+          PageUp: "prevpage",
+        };
+        const action = map[e.key];
+        if (action) {
+          e.preventDefault();
+          postJSON("/api/nav", { action });
+        }
+      });
+
+      // ============================================================
+      // Real-Time Server-Sent Events (SSE) Stream
+      // ============================================================
+      function connectSSE() {
+        const es = new EventSource("/api/events");
+
+        es.addEventListener("init", (e) => {
+          const snap = JSON.parse(e.data);
+          updateStatus(snap);
+          if (snap.menu) renderMenu(snap.menu);
+          terminal.innerHTML = "";
+          for (const line of snap.terminal_lines || []) appendLog(line);
+          if (snap.tft_replay_b64) {
+            ctx.fillStyle = "#000";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            renderTFTBytes(base64ToBytes(snap.tft_replay_b64));
+          }
+        });
+
+        es.addEventListener("tft", (e) => {
+          const payload = JSON.parse(e.data);
+          if (payload.b64) renderTFTBytes(base64ToBytes(payload.b64));
+          if (payload.pkt_count !== undefined) {
+            $("pkt-counter").textContent = `${payload.pkt_count} pkts`;
+          }
+        });
+
+        es.addEventListener("log", (e) => {
+          const payload = JSON.parse(e.data);
+          if (payload.line) appendLog(payload.line);
+        });
+
+        es.addEventListener("menu", (e) => {
+          renderMenu(JSON.parse(e.data));
+        });
+
+        es.addEventListener("status", (e) => {
+          updateStatus(JSON.parse(e.data));
+        });
+
+        es.onerror = () => {
+          // EventSource auto-reconnects; reflect temporary state quietly
+        };
+      }
+
+      refreshPorts();
+      connectSSE();
+    })();
+  </script>
+</body>
+</html>

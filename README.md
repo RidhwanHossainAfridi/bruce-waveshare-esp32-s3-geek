@@ -1,320 +1,222 @@
-![Bruce Main Menu](./media/pictures/bruce_banner.jpg)
+<div align="center">
 
-# :shark: Bruce
+![Bruce Banner](./media/pictures/bruce_banner.jpg)
 
-Bruce is a versatile ESP32 firmware packed with offensive-security tools, built to make Red Team operations fast and portable.
+# 🦈 Bruce Firmware for Waveshare ESP32-S3-GEEK
 
-It also supports [M5Stack](https://shop.m5stack.com), [LILYGO](https://lilygo.cc) , [RockBase IoT](https://www.rockbaseiot.com) and [Elecrow](https://www.elecrow.com) products, and works great with the Cardputer, Sticks, M5Cores, T-Decks and T-Embeds.
+**Ready-to-flash Bruce v1.17 firmware port for the Waveshare ESP32-S3-GEEK V1.1 USB Dongle — with ST7789 1.14" IPS display fix, reliable 1-bit SDMMC MicroSD support, 2 MB QSPI PSRAM, and a built-in Live PC Web Remote (Web Serial + Python).**
 
-## :zap: Get Our Official DevKit!
+[![Latest Release](https://img.shields.io/github/v/release/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek?label=Download%20Binary&color=7c3aed)](https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/releases/latest)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](./LICENSE)
+[![Board](https://img.shields.io/badge/Board-Waveshare%20ESP32--S3--GEEK%20V1.1-0ea5e9)](./boards/waveshare-esp32-s3-geek/README.md)
+[![Base Firmware](https://img.shields.io/badge/Upstream-Bruce%20v1.17-10b981)](https://github.com/BruceDevices/firmware)
+[![Web Remote](https://img.shields.io/badge/PC%20Web%20Remote-Web%20Serial%20%2B%20Python-f59e0b)](./tools/bruce-web-remote/README.md)
 
-# RF REAPER
+[Quick Flash Guide](#-quick-install-flash-in-under-2-minutes) •
+[Live PC Web Remote](#-live-pc--laptop-web-remote-usb) •
+[Hardware Pinout](#-verified-hardware-pinout-waveshare-v11) •
+[1-Button Controls](#-1-button-navigation-controls) •
+[Technical Fixes](#-what-this-port-fixes-black-screen--microsd) •
+[Build From Source](#-build-from-source-platformio) •
+[Troubleshooting](#-troubleshooting-faq)
 
-**RF REAPER** is our custom PCB devkit, purpose-built for Bruce!
+</div>
 
-Every major feature works natively, right out of the box. Sub-GHz, NFC/RFID, IR, 2.4GHz(NRF), GPS-ready, and a microSD, all driven by a beefy ESP32-S3 (16MB Flash / 8MB PSRAM). Tons of GPIOs via the AW9523 expander plus Flipper Zero & iButton header compatibility mean you can hack, mod, and build on it endlessly. Want a specific function? Ask us with an issue, we'll check it.
+---
 
-👉 **[Buy the RF REAPER and official boards](https://shop.bruce.computer)**
+## ✨ Why Use This Port?
 
-**Check our fully open-source hardware too:** https://bruce.computer/boards
+The **Waveshare ESP32-S3-GEEK** is a compact USB-A ESP32-S3 dongle (16 MB Flash, 2 MB Quad PSRAM, 1.14" 240×135 ST7789 IPS LCD, MicroSD slot, I²C/GPIO/UART headers), but it is **not officially supported** in upstream Bruce out of the box and hits two major ESP32-S3 hardware pitfalls when ported naively:
 
-More custom devkit boards coming soon! Stay across our communities!
+- **Fixed: Black Screen / `tft.init()` Freeze** — Properly maps the ST7789 display to SPI3 (`USE_HSPI_PORT=1`, `TFT_MISO=-1`) to avoid the Arduino Core 3.x `periman` `clk_gate=0` SPI deadlock.
+- **Fixed: MicroSD Card Not Detected (`f_mount failed: 3` / `0x107`)** — Switches the TF slot from unreliable SPI mode to **1-bit SDMMC @ 10 MHz** with internal pull-ups (`SDMMC_SLOT_FLAG_INTERNAL_PULLUP`), holds `D3/CS (GPIO34)` firmly HIGH, runs a pre-mount `CMD0` clock recovery sequence, and doubles `SERIAL_CMDS_TASK_STACK_SIZE` to **16 KB** for stable SD writes and YMODEM uploads (verified on a 64 GB FAT32 MicroSDXC card).
+- **Correct 2 MB Quad PSRAM Configuration** — Uses `qio_qspi` (`ESP32-S3R2`) instead of Octal OPI so Wi-Fi + BLE + WebUI run with full PSRAM stability.
+- **Included: Live PC / Laptop Web Remote (`tools/bruce-web-remote/`)** — Control and view Bruce's 240×135 display live from any PC or laptop over USB with zero extra wiring (standalone single-file **Web Serial** HTML or local Python bridge for any browser).
+- **Verified Hardware Support** — Full Bruce v1.17 feature suite (Wi-Fi, BLE, BadUSB, WebUI, Files/SD, JS Interpreter, IR/RF/RFID/GPS via H1/H2/H3 headers) tested on real **Waveshare ESP32-S3-GEEK V1.1** hardware.
 
-## :building_construction: How to install
+---
 
-### The easiest way to install Bruce is using our official Web Flasher!
+## ⚡ Quick Install (Flash in Under 2 Minutes)
 
-### Check out: https://bruce.computer/flasher
+### Option 1: Flash Pre-Built Binary with `esptool` (Recommended)
 
-Alternatively, you can download the latest binary from releases or actions and flash locally using esptool.py
+1. Download **`Bruce-waveshare-esp32-s3-geek-factory.bin`** from the [**Latest Release**](https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/releases/latest).
+2. Install `esptool` if you don't have it yet:
+   ```bash
+   pip install esptool
+   ```
+3. **Enter ROM Download Mode** (only needed if the board has blank/broken firmware — already-running Bruce auto-resets via USB):
+   - Unplug the ESP32-S3-GEEK.
+   - **Hold the side `BOOT` button (`GPIO0`)**, plug the dongle into a USB port, then release `BOOT` after ~1 second.
+4. Flash the full merged factory image to address **`0x0`**:
 
-```sh
-esptool.py --port /dev/ttyACM0 write_flash 0x00000 Bruce-<device>.bin
+   **Windows (PowerShell / CMD)** *(replace `COM16` with your port from Device Manager)*:
+   ```powershell
+   esptool --chip esp32s3 --port COM16 --baud 921600 --before default-reset --after hard-reset write-flash -z --flash-mode dio --flash-freq 80m --flash-size 16MB 0x0 Bruce-waveshare-esp32-s3-geek-factory.bin
+   ```
+
+   **Linux / macOS** *(replace `/dev/ttyACM0` or `/dev/cu.usbmodem*`)*:
+   ```bash
+   esptool --chip esp32s3 --port /dev/ttyACM0 --baud 921600 --before default-reset --after hard-reset write-flash -z --flash-mode dio --flash-freq 80m --flash-size 16MB 0x0 Bruce-waveshare-esp32-s3-geek-factory.bin
+   ```
+
+5. **Important first boot tip for MicroSD cards**: After flashing, **unplug and replug the dongle for 2 seconds** so the MicroSD card gets a clean 3.3 V power-on reset into SDMMC mode.
+
+> **Updating an existing Bruce ESP32-S3-GEEK install?** You only need `Bruce-waveshare-esp32-s3-geek-app.bin` flashed to offset **`0x10000`** — this preserves your LittleFS settings (`bruce.conf`).
+
+### Option 2: Flash Directly in Your Browser (Zero CLI Tools)
+
+1. Download **`Bruce-waveshare-esp32-s3-geek-factory.bin`** from [**Releases**](https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek/releases/latest).
+2. Open [**Espressif ESP Launchpad / ESPTool-JS**](https://espressif.github.io/esptool-js/) in **Chrome, Edge, or Brave**.
+3. Put the board in ROM Download Mode (hold `BOOT` while plugging into USB) and click **Connect** (`115200` baud).
+4. Set Flash Address to **`0x0`**, choose **`Bruce-waveshare-esp32-s3-geek-factory.bin`**, and click **Program**.
+5. Unplug and replug USB for 2 seconds to boot Bruce!
+
+---
+
+## 💻 Live PC / Laptop Web Remote (USB)
+
+Because the ESP32-S3-GEEK only has a single button, this repository includes a full-featured **Bruce Web Remote** in [`tools/bruce-web-remote/`](./tools/bruce-web-remote/) (and packaged as `BruceRemote-WebUI.zip` in Releases) so you can control Bruce comfortably with a keyboard and mouse from any computer:
+
+- **Live 240×135 Display Mirror** — Real-time HTML5 `<canvas>` rendering of Bruce's binary `tft_logger` draw stream.
+- **D-Pad & Keyboard Navigation** — Arrow keys / `WASD`, `Enter` / `Space` (Select), `Esc` / `Backspace` (Back).
+- **Clickable Live Menus** — Syncs with Bruce's `optionsJSON` so you can click menu items directly.
+- **Display & System Controls** — Brightness slider, accent color presets, quick-launch apps, hardware RTS reset, and interactive Serial CLI terminal.
+
+### Two Ways to Run the Web Remote
+
+1. **Zero-Install Standalone (Chrome / Edge / Brave / Opera — Windows, macOS, Linux, ChromeOS)**:
+   - Double-click [`tools/bruce-web-remote/bruce-remote-standalone.html`](./tools/bruce-web-remote/bruce-remote-standalone.html) (or copy `/BruceRemote/` onto your MicroSD card!).
+   - Click **Connect**, pick your ESP32-S3-GEEK serial port, and control Bruce directly over **Web Serial API** — no Python, no server, no internet required.
+2. **Local Python Bridge (Works in ANY browser including Firefox & Safari)**:
+   - Install `pyserial` once: `pip install pyserial`
+   - Run [`start_bruce_remote.bat`](./tools/bruce-web-remote/start_bruce_remote.bat) (Windows) or [`start_bruce_remote.sh`](./tools/bruce-web-remote/start_bruce_remote.sh) (macOS/Linux), then open `http://127.0.0.1:8765`.
+
+> **Portable Trick**: Unzip `BruceRemote-WebUI.zip` into `/BruceRemote/` on your MicroSD card so the standalone Web Remote travels right inside your ESP32-S3-GEEK everywhere you plug it in!
+
+---
+
+## 🎮 1-Button Navigation Controls
+
+The Waveshare ESP32-S3-GEEK has one physical button (`BOOT` on `GPIO0`). Bruce's 1-button HAL maps gestures as follows:
+
+| Button Gesture | Action |
+| --- | --- |
+| **Short press** | Next / Down |
+| **Double press** | Previous / Up |
+| **Long press** | Select / OK |
+| **Extra-long press** | Back / Escape |
+
+*(Or connect the USB Web Remote above for full keyboard + mouse control!)*
+
+---
+
+## 📌 Verified Hardware Pinout (Waveshare V1.1)
+
+Every pin below is verified against the official Waveshare ESP32-S3-GEEK V1.1 schematic and live hardware testing. Full board details are in [`boards/waveshare-esp32-s3-geek/README.md`](./boards/waveshare-esp32-s3-geek/README.md).
+
+| Subsystem | Pin / Signal | GPIO | Configuration in Bruce |
+| --- | --- | ---: | --- |
+| **Display (ST7789 1.14" 240×135)** | `MOSI` / `SCLK` / `CS` | `11` / `12` / `10` | `USE_HSPI_PORT=1` (SPI3), 40 MHz, `ROTATION=1`, `CGRAM_OFFSET`, `TFT_INVERSION_ON` |
+| **Display Control** | `DC` / `RST` / `BL` / `MISO` | `8` / `9` / `7` / `-1` | `TFT_BACKLIGHT_ON=HIGH` (NPN `SS8050` w/ 10 kΩ pull-up) |
+| **MicroSD (`TF1`)** | `CLK` / `CMD` / `D0` | `36` / `35` / `37` | `USE_SD_MMC=1`, 1-bit SDMMC @ 10 MHz, internal pull-ups enabled |
+| **MicroSD Idle Lines** | `D1` / `D2` / `D3 (CS)` | `33` / `38` / `34` | `D1`/`D2` `INPUT_PULLUP`, **`D3` driven `OUTPUT HIGH`** |
+| **User Button** | `Key1` (`BOOT`) | `0` | `HAS_1_BUTTON=1`, active-LOW (10 kΩ pull-up) |
+| **USB-A Male** | `D-` / `D+` | `19` / `20` | Native USB-Serial/JTAG CDC (`ARDUINO_USB_MODE=1`) |
+| **`H1` I²C Header (SH1.0 4-pin)** | `SDA` / `SCL` | `16` / `17` | Pre-configured in `bruceConfigPins.i2c_bus` (`1=GND, 2=3V3, 3=SDA, 4=SCL`) |
+| **`H2` GPIO Header (SH1.0 3-pin)** | Free GPIOs | `13` / `14` / `6` | Available for IR, RF, NeoPixel, etc. |
+| **`H3` UART0 Header (SH1.0 3-pin)** | `RX` / `TX` | `44` / `43` | Pre-configured in `bruceConfigPins.uart_bus` (`1=RX, 2=GND, 3=TX`) |
+
+---
+
+## 🛠️ What This Port Fixes (Black Screen & MicroSD)
+
+If you tried compiling Bruce for the Waveshare ESP32-S3-GEEK before and hit a blank screen or dead SD card, here are the exact root causes fixed in this repository:
+
+1. **ST7789 Black Screen / Hang inside `tft.init()`**:
+   - Using `-DUSE_FSPI_PORT` without `-DTFT_MISO=-1` causes `TFT_eSPI` (`TFT_eSPI_ESP32_S3.h`) to alias `TFT_MISO` to `TFT_MOSI` (`GPIO11`).
+   - On Arduino-ESP32 3.x, `spi.begin(12, 11, 11, -1)` attaches MISO to pin 11, then `spiAttachMOSI(11)` triggers `periman` → `spiDetachBus_MISO()` → `spiStopBus()`, zeroing `clk_gate` and hanging `writecommand()` forever in `while (*_spi_cmd & SPI_UPDATE)`.
+   - **Fix**: `-DUSE_HSPI_PORT=1`, `-DTFT_MISO=-1`, `-DTOUCH_CS=-1` in [`boards/waveshare-esp32-s3-geek/waveshare-esp32-s3-geek.ini`](./boards/waveshare-esp32-s3-geek/waveshare-esp32-s3-geek.ini).
+
+2. **MicroSD Card Mount Failure (`f_mount failed: (3)` / `send_op_cond (1) returned 0x107`)**:
+   - The Waveshare ESP32-S3-GEEK PCB has **zero external pull-up resistors** on the `TF1` MicroSD slot and keeps 3.3 V permanently wired to the slot.
+   - **Fix**:
+     - Added `slot_config.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;` in [`lib/HAL/sd_card/SD_MMC.cpp`](./lib/HAL/sd_card/SD_MMC.cpp) (only 1-line change to upstream HAL).
+     - Configured `-DUSE_SD_MMC=1` at **10 MHz** (`-DBOARD_MAX_SDMMC_FREQ=10000`) for clean signal rise times on internal 45 kΩ pull-ups.
+     - Added `_pre_storage_gpio()` in [`boards/waveshare-esp32-s3-geek/interface.cpp`](./boards/waveshare-esp32-s3-geek/interface.cpp) to drive `D3/CS (GPIO34)` `OUTPUT HIGH` and clock idle cycles + `CMD0` before `SD.begin()`.
+     - Increased `-DSERIAL_CMDS_TASK_STACK_SIZE=16384` so FatFs SD writes (`storage mkdir`, `storage ymodem`) never overflow the serial task stack.
+
+---
+
+## 🏗️ Build From Source (PlatformIO)
+
+Requires [PlatformIO Core](https://platformio.org/install/cli) (Python 3.10+):
+
+```bash
+git clone https://github.com/RidhwanHossainAfridi/bruce-waveshare-esp32-s3-geek.git
+cd bruce-waveshare-esp32-s3-geek
+pio run -e waveshare-esp32-s3-geek
 ```
 
-**For m5stack devices**
+Build outputs:
+- **Merged factory image (`0x0`)**: `Bruce-waveshare-esp32-s3-geek.bin` and `.pio/build/waveshare-esp32-s3-geek/firmware.factory.bin`
+- **App-only image (`0x10000`)**: `.pio/build/waveshare-esp32-s3-geek/firmware.bin`
 
-If you already use M5Launcher to manage your m5stack device, you can install it with OTA
+Flash directly with PlatformIO:
+```bash
+pio run -e waveshare-esp32-s3-geek -t upload
+```
 
-Or you can burn it directly from the [m5burner tool](https://docs.m5stack.com/en/download), just search for 'Bruce' (My official builds will be uploaded by "owner" and have photos.) on the device category you want to and click on burn
+---
 
-## :keyboard: Discord Server
-
-Contact us in our [Discord Server](https://discord.gg/WJ9XF9czVT)!
-
-## :bookmark_tabs: Wiki
-
-For more information on each function supported by Bruce, [read our wiki here](https://wiki.bruce.computer/).
-Also, [read our FAQ](https://wiki.bruce.computer/faq/)
-
-## :computer: List of Features
+## ❓ Troubleshooting FAQ
 
 <details>
-  <summary><h2>WiFi</h2></summary>
+<summary><strong>MicroSD card isn't detected right after flashing (<code>0x107</code> in serial log)</strong></summary>
 
-- [x] Connect to WiFi
-- [x] WiFi AP
-- [x] Disconnect WiFi
-- [x] [WiFi Atks](https://wiki.bruce.computer/features/wifi/#wifi-atks)
-  - [x] [Beacon Spam](https://wiki.bruce.computer/features/wifi/#beacon-spam)
-  - [x] [Target Atk](https://wiki.bruce.computer/features/wifi/#target-atks)
-    - [x] Information
-    - [x] Target Deauth
-    - [x] EvilPortal + Deauth
-  - [x] Deauth Flood (More than one target)
-- [x] [Wardriving](https://wiki.bruce.computer/features/gps/#wardriving)
-- [x] [TelNet](https://wiki.bruce.computer/features/wifi/#telnet)
-- [x] [SSH](https://wiki.bruce.computer/features/wifi/#ssh)
-- [x] [RAW Sniffer](https://wiki.bruce.computer/features/wifi/#raw-sniffer)
-- [x] [TCP Client](https://wiki.bruce.computer/features/wifi/#client-tcp)
-- [x] [TCP Listener](https://wiki.bruce.computer/features/wifi/#listen-tcp)
-- [x] [Evil Portal](https://wiki.bruce.computer/features/wifi/#evil-portal)
-- [x] [Scan Hosts](https://wiki.bruce.computer/features/wifi/#scan-hosts) (with TCP Port scanning)
-- [x] [Responder](https://wiki.bruce.computer/features/wifi/#responder)
-- [x] [Arp Spoofing](https://wiki.bruce.computer/features/wifi/#arp-spoofing)
-- [x] [Arp Poisoning](https://wiki.bruce.computer/features/wifi/#arp-poisoning)
-- [x] [Wireguard Tunneling](https://wiki.bruce.computer/features/wifi/#wireguard-tunneling)
-- [x] Brucegotchi
-  - [x] Pwnagotchi friend
-  - [x] Pwngrid spam faces & names
-    - [x] [Optional] DoScreen a very long name and face
-    - [x] [Optional] Flood uniq peer identifiers
+1. Make sure the MicroSD card is inserted with **gold contact pins facing DOWN** toward the PCB until it clicks, and formatted as **FAT32** (not exFAT — for 64 GB/128 GB cards on Windows, use [GUIFormat](http://ridgecrop.co.uk/index.htm?guiformat.htm) or `mkfs.vfat -F 32` on Linux).
+2. **Unplug USB for 2–3 seconds and plug back in.** If previous firmware probed the card in SPI mode, the SD card latches into SPI mode until 3.3 V power is removed (an `esptool` RTS reset does not cut 3.3 V to the slot).
 
 </details>
 
 <details>
-  <summary><h2>BLE</h2></summary>
+<summary><strong>COM port doesn't show up or <code>esptool</code> can't connect</strong></summary>
 
-- [x] [BLE Scan](https://wiki.bruce.computer/features/ble/#ble-scan)
-- [x] Bad BLE - Run Ducky scripts, similar to [BadUsb](https://wiki.bruce.computer/features/ble/#badble)
-- [x] BLE Keyboard - Cardputer and T-Deck Only
-- [x] iOS Spam
-- [x] Windows Spam
-- [x] Samsung Spam
-- [x] Android Spam
-- [x] Spam All
+Hold the side **`BOOT` button (`GPIO0`)** while plugging the Waveshare ESP32-S3-GEEK into USB, then release after 1 second. This forces the ESP32-S3 into ROM Download Mode (`USB VID:PID 303A:1001`). On Linux, make sure your user is in the `dialout` group (`sudo usermod -aG dialout $USER`).
+
 </details>
 
 <details>
-  <summary><h2>RF</h2></summary>
+<summary><strong>Web Serial ("Connect" button) doesn't appear in my browser</strong></summary>
 
-- [x] Scan/Copy
-- [x] [Custom SubGhz](https://wiki.bruce.computer/features/rf/#replay-payloads-like-flipper)
-- [x] Spectrum
-- [x] Jammer Full (sends a full squared wave into output)
-- [x] Jammer Intermittent (sends PWM signal into output)
-- [x] Config
-  - [x] RF TX Pin
-  - [x] RF RX Pin
-  - [x] RF Module
-    - [x] RF433 T/R M5Stack
-    - [x] [CC1101 (Sub-Ghz)](https://wiki.bruce.computer/features/rf/#cc1101)
-  - [x] RF Frequency
-- [x] Replay
+Web Serial (`navigator.serial`) is supported in desktop **Chrome, Edge, Brave, and Opera**. If you use **Firefox** or **Safari**, run the included Python bridge (`start_bruce_remote.bat` / `start_bruce_remote.sh`) and open `http://127.0.0.1:8765`. Also make sure no other serial monitor (Arduino IDE, PuTTY, PlatformIO Monitor) is holding the COM port open.
+
 </details>
 
 <details>
-  <summary><h2>RFID</h2></summary>
+<summary><strong>Does Bruce's built-in Wi-Fi WebUI also work?</strong></summary>
 
-- [x] Read tag
-- [x] Read 125kHz
-- [x] Clone tag
-- [x] Write NDEF records
-- [x] Amiibolink
-- [x] Chameleon
-- [x] Write data
-- [x] Erase data
-- [x] Save file
-- [x] Load file
-- [x] Config
-  - [x] [RFID Module](https://wiki.bruce.computer/features/rfid/#supported-modules)
-    - [x] PN532
-    - [x] PN532Killer
-- [ ] Emulate tag
+Yes! Navigate to **Files → WebUI** (or **WiFi → WebUI**) on the device to manage SD card files over Wi-Fi from a phone or laptop as well.
+
 </details>
 
-<details>
-  <summary><h2>IR</h2></summary>
+---
 
-- [x] TV-B-Gone
-- [x] IR Receiver
-- [x] [Custom IR (NEC, NECext, SIRC, SIRC15, SIRC20, Samsung32, RC5, RC5X, RC6)](https://wiki.bruce.computer/features/ir/#replay-payloads-like-flipper)
-- [x] Config - [X] Ir TX Pin - [X] Ir RX Pin
-</details>
+## 🦈 Upstream Bruce Project & Credits
 
-<details>
-  <summary><h2>FM</h2></summary>
+This repository is an independent community fork of [**BruceDevices/firmware**](https://github.com/BruceDevices/firmware) (v1.17) adding full board support for the **Waveshare ESP32-S3-GEEK** and a portable USB Web Remote.
 
-- [x] [Broadcast standard](https://wiki.bruce.computer/features/fm/#broadcast-standard)
-- [x] [Broadcast reserved](https://wiki.bruce.computer/features/fm/#broadcast-standard)
-- [x] [Broadcast stop](https://wiki.bruce.computer/features/fm/#broadcast-stop)
-- [ ] [FM Spectrum](https://wiki.bruce.computer/features/fm/#fm-spectrum)
-- [ ] [Hijack Traffic Announcements](https://wiki.bruce.computer/features/fm/#hijack-ta)
-- [ ] [Config](https://wiki.bruce.computer/features/fm/#bookmark_tabs-config)
-</details>
+- **Upstream Bruce Repository**: https://github.com/BruceDevices/firmware
+- **Official Bruce Wiki & Feature Docs**: https://wiki.bruce.computer/
+- **Official Bruce Discord**: https://discord.gg/WJ9XF9czVT
+- **Official Bruce Hardware & Boards**: https://bruce.computer/boards
 
-<details>
-  <summary><h2>NRF24</h2></summary>
+All credit for the Bruce firmware core, Wi-Fi/BLE/BadUSB/RF/RFID/IR modules, and UI goes to the Bruce authors and contributors (see [`THIRD_PARTY.md`](./THIRD_PARTY.md) for complete third-party attributions).
 
-- [x] [NRF24 Jammer](https://wiki.bruce.computer/features/nrf24/)
-- [x] 2.4G Spectrum
-- [ ] Mousejack
-</details>
+---
 
-<details>
-  <summary><h2>Scripts</h2></summary>
+## ⚖️ License & Legal Disclaimer
 
-- [x] [JavaScript Interpreter](https://wiki.bruce.computer/features/js-interpreter/) [Credits to justinknight93](https://github.com/justinknight93/Doolittle)
-</details>
+This project is licensed under the **GNU Affero General Public License v3.0 (GNU AGPL-3.0)** — see [`LICENSE`](./LICENSE) for the full license text. All modifications and additions in this fork are released under the same AGPL-3.0 terms.
 
-<details>
-  <summary><h2>Others</h2></summary>
-
-- [x] Mic Spectrum
-- [x] [QRCodes](https://wiki.bruce.computer/features/others/#qrcodes)
-  - [x] Custom
-  - [x] PIX (Brazil bank transfer system)
-- [x] [SD Card Mngr](https://github.com/pr3y/Bruce/wiki/Others#sd-card-mngr)
-  - [x] View image (jpg)
-  - [x] File Info
-  - [x] [Wigle Upload](https://wiki.bruce.computer/features/gps/#how-to-use-wigle)
-  - [x] Play Audio
-  - [x] View File
-- [x] LittleFS Mngr
-- [x] [WebUI](https://wiki.bruce.computer/controlling-device/webui/)
-  - [x] Server Structure
-  - [x] Html
-  - [x] SDCard Mngr
-  - [x] Spiffs Mngr
-- [x] Megalodon
-- [x] [BADUsb (New features, LittleFS and SDCard)](https://wiki.bruce.computer/features/others/#badusb)
-- [x] USB Keyboard - Cardputer and T-Deck Only
-- [x] [iButton](https://wiki.bruce.computer/features/others/#ibutton)
-- [x] LED Control
-</details>
-
-<details>
-  <summary><h2>Wire Tools</h2></summary>
-
-- [x] UART Terminal
-  - [x] Baudrate presets + custom (300..5000000)
-  - [x] Custom RX/TX pins (Config > UART Pins)
-  - [x] Live send/receive terminal
-- [x] I2C Bus
-  - [x] Device scan (0x08-0x77)
-  - [x] Register read/write
-  - [x] 256-byte register dump
-- [x] SPI Bus
-  - [x] JEDEC flash detect
-  - [x] CS-framed HEX console (arbitrary transfers)
-- [x] JTAG Scanner
-  - [x] IDCODE read (TAP reset + DR shift, bit-banged TCK/TMS/TDI/TDO)
-- [x] Multimeter
-  - [x] Continuity: pin <-> pin (A driven LOW, B pulled up) with beeper
-  - [x] Continuity: pin -> GND (internal pull-up) with beeper
-  - [x] Held-pin detection (probe driven by another device, e.g. ADV Grove on CH9329)
-- [x] Serial control: `wire uart|i2c|spi|jtag|cont ...` commands over the serial CLI
-</details>
-
-<details>
-  <summary><h2>Clock</h2></summary>
-
-- [x] RTC Support
-- [x] NTP time adjust
-- [x] Manual adjust
-</details>
-
-<details>
-  <summary><h2>Connect (ESPNOW)</h2></summary>
-
-- [x] Send File
-- [x] Receive File
-- [x] Send Commands
-- [x] Receive Commands
-</details>
-
-<details>
-  <summary><h2>Config</h2></summary>
-
-- [x] Brightness
-- [x] Dim Time
-- [x] Orientation
-- [x] UI Color
-- [x] Boot Sound on/off
-- [x] Clock
-- [x] Sleep
-- [x] Restart
-</details>
-
-## Specific functions per Device, the ones not mentioned here are available to all.
-
-| Device                                                                                                                                                                                      | CC1101 | NRF24 | FM Radio |        PN532         | Mic  | BadUSB | RGB Led | Speaker | Fuel Gauge | LITE_VERSION |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----: | :---: | :------: | :------------------: | :--: | :----: | :-----: | :-----: | :--------: | :----------: |
-| [M5Stack Cardputer](https://shop.m5stack.com/products/m5stack-cardputer-kit-w-m5stamps) (and ADV)                                                                                           |  :ok:  | :ok:  |   :ok:   |         :ok:         | :ok: |  :ok:  |  :ok:   | NS4168  |    :x:     |     :x:      |
-| [M5Stack M5StickC PLUS2](https://shop.m5stack.com/products/m5stickc-plus2-esp32-mini-iot-development-kit)                                                                                   |  :ok:  | :ok:  |   :ok:   |         :ok:         | :ok: | :ok:¹  |   :x:   |  Tone   |    :x:     |     :x:      |
-| [M5Stack M5StickC PLUS](https://shop.m5stack.com/products/m5stickc-plus-esp32-pico-mini-iot-development-kit)                                                                                |  :ok:  | :ok:  |   :ok:   |         :ok:         | :ok: | :ok:¹  |   :x:   |  Tone   |    :x:     |     :x:²     |
-| [M5Stack M5Core BASIC](https://shop.m5stack.com/products/basic-core-iot-development-kit)                                                                                                    |  :ok:  | :ok:  |   :ok:   |         :ok:         | :ok: | :ok:¹  |   :x:   |  Tone   |    :x:     |     :x:      |
-| [M5Stack M5Core2](https://shop.m5stack.com/products/m5stack-core2-esp32-iot-development-kit-v1-1)                                                                                           |  :ok:  | :ok:  |   :ok:   |         :ok:         | :ok: | :ok:¹  |   :x:   |   :x:   |    :x:     |     :x:      |
-| [M5Stack M5CoreS3](https://shop.m5stack.com/products/m5stack-cores3-esp32s3-lotdevelopment-kit)/[SE](https://shop.m5stack.com/products/m5stack-cores3-se-iot-controller-w-o-battery-bottom) |  :ok:  | :ok:  |   :ok:   |         :ok:         | :x:  |  :ok:  |   :x:   |   :x:   |    :x:     |     :x:      |
-| [M5Stack StackChan](https://shop.m5stack.com/products/stackchan-kawaii-co-created-open-source-ai-desktop-robot) (CoreS3 on the robot body)                                                  |  :ok:  | :ok:  |   :ok:   |    ST25R3916 (I2C)   | :x:  |  :ok:  |   :x:   | AW88298 |    :x:     |     :x:      |
-| [JCZN CYD&#x2011;2432S028](https://www.aliexpress.us/item/3256804774970998.html)                                                                                                            |  :ok:  | :ok:  |   :ok:   |         :ok:         | :x:  | :ok:¹  |   :x:   |   :x:   |    :x:     |     :x:²     |
-| [Lilygo T&#x2011;Embed CC1101](https://lilygo.cc/products/t-embed-cc1101)                                                                                                                   |  :ok:  | :ok:  |   :ok:   |         :ok:         | :ok: |  :ok:  |  :ok:   |  :ok:   |    :ok:    |     :x:      |
-| [Lilygo T&#x2011;Embed](https://lilygo.cc/products/t-embed)                                                                                                                                 |  :ok:  | :ok:  |   :ok:   |         :ok:         | :ok: |  :ok:  |  :ok:   |  :ok:   |    :x:     |     :x:      |
-| [Lilygo T-Display-S3](https://lilygo.cc/products/t-display-s3)                                                                                                                              |  :ok:  | :ok:  |   :x:    |         :x:          | :x:  |  :ok:  |   :x:   |   :x:   |    :x:     |     :x:      |
-| [Lilygo T&#x2011;Deck](https://lilygo.cc/products/t-deck) ([and pro](https://lilygo.cc/products/t-deck-plus-1))                                                                             |  :ok:  |  :x:  |   :x:    |         :x:          | :x:  |  :ok:  |   :x:   |   :x:   |    :x:     |     :x:      |
-| [Lilygo T-Watch-S3](https://lilygo.cc/products/t-watch-s3)                                                                                                                                  |  :x:   |  :x:  |   :x:    |         :x:          | :x:  |  :ok:  |   :x:   |   :x:   |    :x:     |     :x:      |
-| [Lilygo T-LoRa Pager](https://lilygo.cc/products/t-lora-pager)                                                                                                                              |  :x:   |  :x:  |   :x:    |         :x:          | :x:  |  :ok:  |   :x:   |   :x:   |    :x:     |     :x:      |
-| [Smoochiee V2](https://www.pcbway.com/project/shareproject/Bruce_PCB_Smoochiee_d6a0284b.html)                                                                                               |  :ok:  | :ok:  |   :x:    |         :ok:         | :x:  |  :ok:  |   :x:   |   :x:   |    :x:     |     :x:      |
-| [ESP32-C5](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c5/esp32-c5-devkitc-1/user_guide.html)                                                                           |  :ok:  | :ok:  |   :x:    |         :ok:         | :x:  |  :x:   |   :x:   |   :x:   |    :x:     |     :x:      |
-| [Bruce RF Reaper](https://www.elecrow.com/bruce-pcb-rf-reaper.html)                                                                                                                         |  :ok:  | :ok:  |   :x:    | :ok: but w/ ST25R3916 | :x:  |  :ok:  |  :ok:   |   :x:   |    :ok:    |     :x:      |
-| [Elecrow 24B](https://www.elecrow.com/2-4inch-esp32-miner-lcd-display-2pcs-cryptocurrency-solo-miner-with-1000kh-s-hashrate.html)                                                            |  :ok:  | :ok:  |   :ok:   |         :ok:         | :x:  | :ok:¹  |   :x:   |   :x:   |    :x:     |     :x:²     |
-| [Elecrow 3.5"](https://www.elecrow.com/esp-terminal-with-esp32-3-5-inch-parallel-480x320-tft-capacitive-touch-display-rgb-by-chip-ili9488.html)                                                                                                                                                        |  :ok:  | :ok:  |   :ok:   |         :ok:         | :x:  | :ok:¹  |   :x:   |   :x:   |    :x:     |     :x:²     |
-| [NM-CYD-C5 + RF HAT](https://rockbase.shop/products/nm-cyd-c5-colorful)                                                                                                                         |  :ok:  | :ok:  |   :x:    | :ok: | :x:  |  :ok:  |  :ok:   |   :x:   |    :ok:    |     :x:      |
-| [Waveshare ESP32-C5-Touch-LCD-3.5](https://github.com/waveshareteam/ESP32-C5-Touch-LCD-3.5) |  :x:  | :x:  |   :x:    | :ok: | :ok: |  :x:   |  :x:   |  :ok:   |    :ok:    |     :x:      |
-² CYD have a LITE_VERSION version for Launcher Compatibility
-¹ Core, CYD and StickCs Bad-USB: [here](https://wiki.bruce.computer/features/others/#badusb)
-
-_LITE_VERSION_: TelNet, SSH, WireGuard, ScanHosts, RawSniffer, Brucegotchi, BLEBacon, BLEScan and Interpreter are NOT available for M5Launcher Compatibility
-
-## :sparkles: Why and how does it look?
-
-Bruce stems from a keen observation within the community focused on devices like Flipper Zero. While these devices offered a glimpse into the world of offensive security, there was a palpable sense that something more could be achieved without being that overpriced, particularly with the robust and modular hardware ecosystem provided by ESP32 Devices, Lilygo and M5Stack products.
-
-![Bruce Main Menu](./media/pictures/pic1.png)
-![Bruce on M5Core](./media/pictures/core.png)
-![Bruce on Stick](./media/pictures/stick.png)
-![Bruce on CYD](./media/pictures/cyd.png)
-![Bruce on CYD with NM-RF-HAT](./media/pictures/bruce-cyd.png)
-
-Other media can be [found here](./media/).
-
-## :clap: Acknowledgements
-
-- [@bmorcelli](https://github.com/bmorcelli) for new core and a bunch of new features, also porting to many devices!
-- [@IncursioHack](https://github.com/IncursioHack) for adding RF and RFID modules features.
-- [@Luidiblu](https://github.com/Luidiblu) for logo and UI design assistance.
-- [@eadmaster](https://github.com/eadmaster) for adding a lot of features.
-- [@rennancockles](https://github.com/rennancockles) for a lot of RFID code, refactoring and others features.
-- [@7h30th3r0n3](https://github.com/7h30th3r0n3) refactoring and a lot of help with WiFi attacks.
-- [@Tawank](https://github.com/Tawank) refactoring interpreter among many other things
-- [@geo-tp](https://github.com/geo-tp) contributing with lots of PRs and Wire Tools code
-- @pablonymous RF functions to read RAW Data
-- [Smoochiee](https://github.com/smoochiee) for Bruce PCB design.
-- TH3_KR4K3N for Stick cplus extender PCB design.
-- Everyone who contributed in some way to the project, thanks :heart:
-
-Bruce also stands on the shoulders of other great open-source firmware projects,
-which inspired features and code across the project:
-
-- [ESP32Marauder](https://github.com/justcallmekoko/ESP32Marauder) by [@justcallmekoko](https://github.com/justcallmekoko) — WiFi/Bluetooth offensive toolkit.
-- [Launcher](https://github.com/bmorcelli/Launcher) by [@bmorcelli](https://github.com/bmorcelli) — the multi-app launcher/bootloader for the devices.
-- [Evil-M5Project](https://github.com/7h30th3r0n3/Evil-M5Project) by [@7h30th3r0n3](https://github.com/7h30th3r0n3) — WiFi attack suite for M5Stack.
-- [M5Stick-Nemo](https://github.com/n0xa/m5stick-nemo) by [@n0xa](https://github.com/n0xa) — multi-tool firmware for M5Stick devices.
-
-Bruce builds on many free-software libraries, and parts of the RF and NFC/RFID
-modules are derived from other projects. See [THIRD_PARTY.md](./THIRD_PARTY.md)
-for third-party attribution and copyleft-compliance details.
-
-## :construction: Disclaimer
-
-Bruce is a tool for cyber offensive and red team operations, distributed under the terms of the Affero General Public License (AGPL). It is intended for legal and authorized security testing purposes only. Use of this software for any malicious or unauthorized activities is strictly prohibited. By downloading, installing, or using Bruce, you agree to comply with all applicable laws and regulations. This software is provided free of charge, and we do not accept payments for copies or modifications. The developers of Bruce assume no liability for any misuse of the software. Use at your own risk.
+> **Disclaimer**: Bruce is an offensive-security and red-team firmware intended **strictly for legal, educational, and authorized security testing** on devices and networks you own or have explicit written permission to test. The authors and maintainers assume no liability for any misuse. Use responsibly and in compliance with local laws.
